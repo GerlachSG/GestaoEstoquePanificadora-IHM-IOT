@@ -1,71 +1,99 @@
+
 <!DOCTYPE html>
 <html lang="pt-BR">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Controle de Estoque - Padaria</title>
-    <link rel="stylesheet" href="styles.css">
-    <!-- Importando fonte para o ícone de alerta -->
-    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@24,400,0,0" />
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<meta name="theme-color" content="#212121">
+<title>Painel Três Irmãos — Kiosk</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🥖</text></svg>">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/fontsource/css/inter@latest/400.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/fontsource/css/inter@latest/600.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/fontsource/css/inter@latest/700.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/fontsource/css/inter@latest/800.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/fontsource/css/jetbrains-mono@latest/500.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/fontsource/css/jetbrains-mono@latest/700.css">
+<link rel="stylesheet" href="styles.css">
 </head>
 <body>
-    <header class="top-header">
-        <h1>Controle de Estoque</h1>
-        <div class="clock-container">
-            <div id="data-atual" class="date">--/--/----</div>
-            <div id="hora-atual" class="time">--:--:--</div>
+
+<header class="top">
+  <div class="brand">
+    <svg viewBox="0 0 48 48" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round" aria-hidden="true">
+      <path d="M24 42V14"/><path d="M24 14c-6-2-9-7-8-12 5 1 9 5 8 12z"/>
+      <path d="M24 14c6-2 9-7 8-12-5 1-9 5-8 12z"/>
+      <path d="M24 26c-6-2-9-7-8-12 5 1 9 5 8 12z"/>
+      <path d="M24 26c6-2 9-7 8-12-5 1-9 5-8 12z"/>
+      <path d="M24 38c-6-2-9-7-8-12 5 1 9 5 8 12z"/>
+      <path d="M24 38c6-2 9-7 8-12-5 1-9 5-8 12z"/>
+    </svg>
+    <strong>Painel Três Irmãos</strong>
+  </div>
+  <div class="sync" id="sync-line">Inicializando…</div>
+  <div class="clock"><span id="clk-date">--/--/----</span><strong id="clk-time">--:--:--</strong></div>
+</header>
+
+<main class="grid">
+  <!-- CARD 1: CÂMARA FRIA + HISTÓRICO -->
+  <section class="card" id="card-cam">
+    <div class="card-h"><h2>Condições da Câmara Fria</h2></div>
+    <div class="card-b">
+      <div class="cam-reads">
+        <div class="med">
+          <span class="med-label">Temperatura <span id="lvl-t"></span></span>
+          <div class="status-box" id="box-t"><span id="val-t">--</span></div>
+          <span class="med-sub" id="trend-t">—</span>
         </div>
-    </header>
+        <div class="med">
+          <span class="med-label">Umidade <span id="lvl-u"></span></span>
+          <div class="status-box" id="box-u"><span id="val-u">--</span></div>
+          <span class="med-sub" id="trend-u">—</span>
+        </div>
+      </div>
+      <div class="chart-tools">
+        <span class="chart-title">HISTÓRICO LOCAL DA CÂMARA</span>
+        <div class="ranges">
+          <button type="button" class="rbtn" data-action="range" data-ms="3600000">1H</button>
+          <button type="button" class="rbtn on" data-action="range" data-ms="21600000">6H</button>
+          <button type="button" class="rbtn" data-action="range" data-ms="86400000">24H</button>
+          <button type="button" class="rbtn" data-action="range" data-ms="604800000">7D</button>
+        </div>
+      </div>
+      <div class="chart-wrap"><canvas id="tempChart"></canvas></div>
+      <div class="cam-stats" id="cam-stats"></div>
+    </div>
+  </section>
 
-    <main class="dashboard-grid">
-        <!-- Card 1: Condições da Câmara -->
-        <section class="card">
-            <div class="card-header camara-header">
-                <h2>Condições da Câmara</h2>
-            </div>
-            <div class="card-content camara-content">
-                <div class="medicao">
-                    <span class="medicao-label">Temperatura</span>
-                    <div id="camara-temperatura-box" class="status-box status-normal">
-                        <span id="camara-temperatura-valor">Carregando...</span>
-                    </div>
-                </div>
-                
-                <div class="medicao">
-                    <span class="medicao-label">Umidade</span>
-                    <div id="camara-umidade-box" class="status-box status-normal">
-                        <span id="camara-umidade-valor">Carregando...</span>
-                    </div>
-                </div>
-            </div>
-        </section>
+  <!-- CARD 2: MATÉRIA-PRIMA (ESTOQUE + FEFO) -->
+  <section class="card" id="card-inv">
+    <div class="card-h">
+      <h2>Inventário de Matéria-Prima</h2>
+    </div>
+    <div class="card-b">
+      <div class="fade-box" id="inv-list"><div class="loading">Conectando ao Azure…</div></div>
+      <div class="pagebar" data-action="inv-opt" role="button" tabindex="0">
+        <span id="inv-pg">—</span><div class="dots" id="inv-dots"></div><em>toque p/ opções</em>
+      </div>
+    </div>
+  </section>
 
-        <!-- Card 2: Inventário -->
-        <section class="card">
-            <div class="card-header inventario-header">
-                <h2>Inventário de Matéria-Prima</h2>
-            </div>
-            <div class="card-content inventario-content">
-                <div id="inventario-lista" class="fade-container">
-                    <!-- Os itens do inventário serão injetados aqui via JavaScript -->
-                    <div class="loading-text">Conectando ao banco de dados...</div>
-                </div>
-            </div>
-        </section>
+  <!-- CARD 3: ALERTAS (tarefas + lotes, formato 3 quadrados) -->
+  <section class="card" id="card-tar">
+    <div class="card-h"><h2>Alertas</h2></div>
+    <div class="card-b">
+      <div class="fade-box" id="tar-list"><div class="loading">Aguardando alertas…</div></div>
+      <div class="pagebar" data-action="tar-pages" role="button" tabindex="0">
+        <span id="tar-pg">—</span><div class="dots" id="tar-dots"></div><em>toque p/ ver páginas</em>
+      </div>
+    </div>
+  </section>
+</main>
 
-        <!-- Card 3: Alertas Gerais -->
-        <section class="card">
-            <div class="card-header alertas-header">
-                <h2>Alertas Gerais</h2>
-            </div>
-            <div class="card-content alertas-content fade-container" id="alertas-lista">
-                 <!-- Os alertas serão injetados aqui via JavaScript -->
-                 <div class="loading-text">Aguardando alertas...</div>
-            </div>
-        </section>
-    </main>
+<div class="overlay hidden" id="overlay"><div class="dialog" id="dialog"></div></div>
+<div class="banner hidden" id="off-banner"><i></i><span id="off-txt"></span></div>
+<div id="toasts"></div>
 
-    <!-- Adicionado type="module" para suportar o SDK v9 do Firebase -->
-    <script type="module" src="script.js"></script>
+<script src="config.local.js" defer></script>
+<script src="script.js" defer></script>
 </body>
 </html>
