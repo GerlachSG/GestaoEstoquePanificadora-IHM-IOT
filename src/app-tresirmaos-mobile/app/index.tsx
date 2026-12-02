@@ -1,6 +1,6 @@
 import { router } from 'expo-router';
 import { useCallback, useEffect, useState } from 'react';
-import { StyleSheet, View } from 'react-native';
+import { ScrollView, StyleSheet, View } from 'react-native';
 import BotaoIndustrial from '../components/ui/BotaoIndustrial';
 import { Colors } from '../constants/Colors';
 import { logout } from '../services/api/authService';
@@ -130,7 +130,12 @@ export default function HomeScreen() {
   };
 
   return (
-    <View style={styles.container}>
+    <ScrollView
+      style={styles.container}
+      contentContainerStyle={styles.scrollContent}
+      showsVerticalScrollIndicator={false}
+      bounces={false}
+    >
       <View style={styles.gridContainer}>
         {/* ROW 1 */}
         <View style={styles.row}>
@@ -228,16 +233,17 @@ export default function HomeScreen() {
           onPress={handleLogout}
         />
       </View>
-    </View>
+    </ScrollView>
   );
 }
 
 const styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: Colors.background },
-  gridContainer: { flex: 1, paddingHorizontal: 24, justifyContent: 'center', marginTop: 10 },
+  scrollContent: { flexGrow: 1, justifyContent: 'space-between' },
+  gridContainer: { flexGrow: 1, paddingHorizontal: 24, justifyContent: 'center', paddingTop: 12, paddingBottom: 8 },
   row: { flexDirection: 'row', width: '100%' },
   spacer: { width: 16 },
-  footer: { paddingHorizontal: 24, paddingBottom: 24, marginTop: 16 },
+  footer: { paddingHorizontal: 24, paddingBottom: 20, marginTop: 12 },
   badgeContainer: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', marginBottom: 12 },
   extraIcon: { marginLeft: 16 }
 });

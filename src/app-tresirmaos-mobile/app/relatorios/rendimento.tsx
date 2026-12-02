@@ -85,6 +85,12 @@ export default function RendimentoScreen() {
 
   const abaixoDaMeta = metricas.yieldGeral < META_YIELD;
 
+  const formatarKg = (valor: number): string => {
+    if (isNaN(valor)) return '0';
+    const arredondado = Math.round((valor + Number.EPSILON) * 100) / 100;
+    return arredondado.toString();
+  };
+
   // Cards de métricas empilhados (um em cima do outro)
   const metricasLista: { label: string; valor: number; icone: keyof typeof Ionicons.glyphMap }[] = [
     { label: 'CONSUMO DE INSUMOS', valor: metricas.totIngr, icone: 'cube-outline' },
@@ -115,7 +121,7 @@ export default function RendimentoScreen() {
           </View>
           <Text style={styles.metricaLabel}>{m.label}</Text>
           <Text style={styles.metricaValor}>
-            {m.valor} <Text style={styles.unidade}>kg</Text>
+            {formatarKg(m.valor)} <Text style={styles.unidade}>kg</Text>
           </Text>
         </View>
       ))}
@@ -175,9 +181,15 @@ export default function RendimentoScreen() {
               </View>
               
               <View style={styles.turnoFooter}>
-                <Text style={styles.turnoDetalhe}>Consumo: {turno.totalIngredientesKg}kg</Text>
-                <Text style={styles.turnoDetalhe}>Prod: {turno.totalProduzidoKg}kg</Text>
-                <Text style={styles.turnoDetalhe}>Perdas: {turno.totalPerdasKg}kg</Text>
+                <View style={styles.turnoLinhaConsumoProd}>
+                  <Text style={styles.turnoDetalhe}>Consumo: {formatarKg(turno.totalIngredientesKg)}kg</Text>
+                  <Text style={styles.turnoDetalhe}>Prod: {formatarKg(turno.totalProduzidoKg)}kg</Text>
+                </View>
+                <View style={styles.turnoLinhaPerdas}>
+                  <Text style={[styles.turnoDetalhe, styles.turnoPerdas]}>
+                    Perdas: {formatarKg(turno.totalPerdasKg)}kg
+                  </Text>
+                </View>
               </View>
             </View>
           );
@@ -319,12 +331,24 @@ const styles = StyleSheet.create({
     backgroundColor: Colors.header,
   },
   turnoFooter: {
+    marginTop: 4,
+  },
+  turnoLinhaConsumoProd: {
     flexDirection: 'row',
     justifyContent: 'space-between',
+    alignItems: 'center',
+    marginBottom: 6,
+  },
+  turnoLinhaPerdas: {
+    flexDirection: 'row',
+    alignItems: 'center',
   },
   turnoDetalhe: {
     color: '#555555',
     fontSize: 13,
     fontWeight: 'bold',
+  },
+  turnoPerdas: {
+    color: '#D32F2F',
   },
 });

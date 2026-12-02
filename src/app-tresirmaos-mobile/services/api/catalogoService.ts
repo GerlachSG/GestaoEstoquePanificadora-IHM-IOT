@@ -8,6 +8,8 @@ export interface ProdutoCatalogo {
   displayName: string;
   min: number;
   max: number;
+  categoria?: string;
+  tipoItem?: string;
 }
 
 // Cache volátil em memória RAM para carregamento instantâneo das telas (0ms)
@@ -47,6 +49,8 @@ export async function salvarProduto(produto: {
   displayName: string;
   min: number;
   max: number;
+  categoria?: string;
+  tipoItem?: string;
 }): Promise<void> {
   await apiRequest('/api/catalogo', {
     method: 'POST',

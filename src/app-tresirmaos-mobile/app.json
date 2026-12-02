@@ -3,7 +3,6 @@
     "name": "gestao-tresirmaos",
     "slug": "gestao-tresirmaos",
     "version": "1.0.0",
-    "jsEngine": "jsc",
     "orientation": "portrait",
     "icon": "./assets/images/icon.png",
     "scheme": "gestaotresirmaos",
@@ -18,13 +17,11 @@
         "backgroundImage": "./assets/images/android-icon-background.png",
         "monochromeImage": "./assets/images/android-icon-monochrome.png"
       },
-      "edgeToEdgeEnabled": true,
       "predictiveBackGestureEnabled": false,
       "package": "com.appgestao.padariatresirmaos"
     },
     "web": {
-      "output": "static",
-      "favicon": "./assets/images/favicon.png"
+      "output": "single"
     },
     "plugins": [
       "expo-router",
@@ -41,21 +38,21 @@
         }
       ],
       "@react-native-community/datetimepicker",
-      "expo-font",
-      "expo-web-browser",
-      "expo-secure-store",
-      "expo-image",
-      "expo-sharing",
-      "expo-status-bar"
+      "expo-secure-store"
     ],
     "experiments": {
       "typedRoutes": true
     },
     "extra": {
-      "router": {},
+      "router": {
+        "asyncRoutes": {
+          "web": true
+        }
+      },
       "eas": {
-        "projectId": "d30e3298-4051-4de5-8dd1-fead3f31d5c0"
+        "projectId": "40d6474b-eba8-4750-8128-c16c59d2a649"
       }
-    }
+    },
+    "owner": "isanodnkslafndklmvfda"
   }
 }

@@ -95,6 +95,54 @@ export default function AlertasScreen() {
     );
   }
 
+  const formatarIdentificadores = (lote: LoteAlerta) => {
+    const itemBruto = (lote as any).itemNome || (lote as any).displayName || lote.item || 'Item não especificado';
+    const codigoBruto = lote.idLote || lote.id || 'N/A';
+
+    let nomeItem = itemBruto;
+    let codigoLote = codigoBruto;
+
+    const regexFornada = /^FORNADA[-_](.+)$/i;
+
+    if (regexFornada.test(nomeItem)) {
+      const match = nomeItem.match(regexFornada);
+      if (match) {
+        let miolo = match[1];
+        const matchSufixo = miolo.match(/[-_](\d+)$/);
+        let numeroLote = '';
+        if (matchSufixo) {
+          numeroLote = matchSufixo[1];
+          miolo = miolo.replace(/[-_]\d+$/, '');
+        }
+
+        nomeItem = miolo
+          .replace(/[-_]+/g, ' ')
+          .toLowerCase()
+          .replace(/\b\w/g, (c: string) => c.toUpperCase())
+          .trim();
+
+        if (regexFornada.test(codigoLote)) {
+          codigoLote = numeroLote ? `Fornada #${numeroLote}` : `Fornada ${codigoLote}`;
+        }
+      }
+    } else if (regexFornada.test(codigoLote)) {
+      const matchCod = codigoLote.match(/[-_](\d+)$/);
+      if (matchCod) {
+        codigoLote = `Fornada #${matchCod[1]}`;
+      }
+    }
+
+    if (nomeItem.includes('_') && !nomeItem.includes(' ')) {
+      nomeItem = nomeItem
+        .replace(/_+/g, ' ')
+        .toLowerCase()
+        .replace(/\b\w/g, (c: string) => c.toUpperCase())
+        .trim();
+    }
+
+    return { nomeItem, codigoLote };
+  };
+
   const renderItem = (lote: LoteAlerta) => {
     let bgColor = Colors.status.normal;
     let textColor = '#111111'; // Sempre preto para legibilidade nas cores ISO
@@ -107,8 +155,7 @@ export default function AlertasScreen() {
       bgColor = Colors.status.alerta;
     }
 
-    const codigoLote = lote.idLote || lote.id || 'N/A';
-    const nomeItem = lote.item || 'Item não especificado';
+    const { nomeItem, codigoLote } = formatarIdentificadores(lote);
     const avisoMsg = lote.mensagem || (lote.diasRestantes !== undefined ? (lote.diasRestantes < 0 ? `VENCIDO` : `VENCE EM ${lote.diasRestantes}D`) : 'STATUS ATIVO');
 
     return (

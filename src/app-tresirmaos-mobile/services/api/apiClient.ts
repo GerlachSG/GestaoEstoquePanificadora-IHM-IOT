@@ -1,18 +1,13 @@
-import { getSecureItem, setSecureItem, removeSecureItem } from './secureStorage';
-import { setCache, getCache } from '../cache/cacheService';
-import { enqueue } from '../cache/syncQueue';
+import { getCache, setCache } from '../cache/cacheService';
 import { getNetworkStatus } from '../cache/networkMonitor';
+import { enqueue } from '../cache/syncQueue';
+import { getSecureItem, removeSecureItem, setSecureItem } from './secureStorage';
 
-const BASE_URL = process.env.EXPO_PUBLIC_AZURE_API_URL || '';
+const BASE_URL = (process.env.EXPO_PUBLIC_AZURE_API_URL || '').trim().replace(/\/$/, '');
 const TOKEN_KEY = 'tresirmaos_token';
 
-// Cache seguro em memória RAM durante o ciclo de vida do app (0ms de latência)
 let memoryToken: string | null = null;
 
-/**
- * Recupera o token JWT persistido com segurança criptografada.
- * Utiliza cache em memória para evitar decodificações lentas e repetidas no Keystore nativo.
- */
 export const getStoredToken = async (): Promise<string | null> => {
   if (memoryToken) {
     return memoryToken;
@@ -26,25 +21,16 @@ export const getStoredToken = async (): Promise<string | null> => {
   }
 };
 
-/**
- * Persiste o token JWT de forma criptografada no SecureStore e atualiza a memória.
- */
 export const storeToken = async (token: string): Promise<void> => {
   memoryToken = token;
   await setSecureItem(TOKEN_KEY, token);
 };
 
-/**
- * Remove o token JWT do armazenamento seguro e limpa a memória (logout).
- */
 export const clearToken = async (): Promise<void> => {
   memoryToken = null;
   await removeSecureItem(TOKEN_KEY);
 };
 
-/**
- * Verifica se um erro é causado por falha de rede (offline, timeout, DNS).
- */
 function isNetworkError(error: any): boolean {
   if (!error) return false;
   const msg = error.message?.toLowerCase() || '';
@@ -62,10 +48,6 @@ function isNetworkError(error: any): boolean {
   );
 }
 
-/**
- * Cliente HTTP genérico com injeção automática de JWT e controle de Timeout.
- * Trata erros HTTP padronizados (401, 403, 500) e evita travamentos por rede lenta.
- */
 export async function apiRequest<T = any>(
   endpoint: string,
   options: {
@@ -73,15 +55,13 @@ export async function apiRequest<T = any>(
     body?: any;
     skipAuth?: boolean;
     timeoutMs?: number;
-    // Novas opções para cache offline
-    cacheKey?: string;         // Se fornecido, salva/lê do cache local
-    offlineDescricao?: string; // Se fornecido, enfileira escritas offline com esta descrição
+    cacheKey?: string;
+    offlineDescricao?: string;
   } = {}
 ): Promise<T> {
-  const { method = 'GET', body, skipAuth = false, timeoutMs = 45000, cacheKey, offlineDescricao } = options;
+  const { method = 'GET', body, skipAuth = false, timeoutMs = 15000, cacheKey, offlineDescricao } = options;
 
   const headers: Record<string, string> = {
-    'Content-Type': 'application/json',
     'Accept': 'application/json',
   };
 
@@ -104,6 +84,7 @@ export async function apiRequest<T = any>(
   };
 
   if (body && method !== 'GET') {
+    headers['Content-Type'] = 'application/json';
     fetchOptions.body = JSON.stringify(body);
   }
 
@@ -115,7 +96,6 @@ export async function apiRequest<T = any>(
 
     if (!response.ok) {
       if (response.status === 401) {
-        // Token expirado ou inválido — limpa sessão
         await clearToken();
         throw new Error('Sessão expirada. Faça login novamente.');
       }
@@ -123,7 +103,6 @@ export async function apiRequest<T = any>(
         throw new Error('Acesso negado. Permissão insuficiente.');
       }
 
-      // Tenta extrair mensagem de erro do corpo
       let errorMessage = `Erro HTTP ${response.status}`;
       try {
         const textBody = await response.text();
@@ -132,7 +111,6 @@ export async function apiRequest<T = any>(
           if (errorBody.message) errorMessage = errorBody.message;
           if (errorBody.error) errorMessage = errorBody.error;
         } catch {
-          // Não é JSON, usa o texto puro se existir
           if (textBody && textBody.trim() !== '') {
             errorMessage = textBody;
           }
@@ -143,14 +121,12 @@ export async function apiRequest<T = any>(
       throw new Error(errorMessage);
     }
 
-    // Respostas 204 No Content
     if (response.status === 204) {
       return undefined as T;
     }
 
     const data = await response.json();
 
-    // Sucesso! Atualiza o cache local se tiver chave configurada (apenas para GETs)
     if (cacheKey && method === 'GET') {
       await setCache(cacheKey, data);
     }
@@ -158,11 +134,9 @@ export async function apiRequest<T = any>(
     return data;
   } catch (error: any) {
     clearTimeout(timeoutId);
+    console.log('[ERRO API]', { url, name: error?.name, msg: error?.message, online: getNetworkStatus() });
 
-    // ── Interceptação Offline ──
     if (isNetworkError(error)) {
-
-      // Para leituras (GET): tenta retornar do cache local
       if (method === 'GET' && cacheKey) {
         const cached = await getCache<T>(cacheKey);
         if (cached.isCached && cached.data !== null) {
@@ -175,24 +149,19 @@ export async function apiRequest<T = any>(
         }
       }
 
-      // Para escritas (POST/PUT/DELETE): enfileira para sincronização posterior
       if (method !== 'GET' && offlineDescricao) {
         await enqueue(endpoint, method, body, offlineDescricao);
-        // Lança um erro especial que a UI pode tratar de forma amigável
         const offlineError = new Error(`Offline: "${offlineDescricao}" salvo para sincronização.`);
         (offlineError as any).isOfflineQueued = true;
         throw offlineError;
       }
 
-      // Sem cache e sem fila — erro genérico amigável
       throw new Error('Sem conexão com o servidor. Verifique sua rede.');
     }
 
-    // Erros normais (não de rede)
     if (error.name === 'AbortError' || error.message?.includes('aborted') || error.message?.includes('canceled')) {
       throw new Error(`Tempo limite de requisição excedido (${timeoutMs / 1000}s).`);
     }
     throw error;
   }
 }
-

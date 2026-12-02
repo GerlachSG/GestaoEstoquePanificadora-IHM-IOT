@@ -7,26 +7,32 @@ import { CACHE_KEYS } from '../cache/cacheService';
 export interface TarefaDoc {
   id: string;
   tipo?: string;
+  severidade?: string;
   status?: string;
   produto?: string | null;
   produtoAlvo?: string | null;
   loteId?: string | null;
+  local?: string | null;
   instrucao?: string | null;
   criadoEm?: string | null;
   operadorEmail?: string | null;
   concluidoEm?: string | null;
   quantidadeRequerida?: number;
+  quantidadeAbastecida?: number | null;
   criadoPor?: string;
 }
 
 export interface NovaTarefaPayload {
   tipo: string;
+  severidade?: string;
   status?: string;
   produto?: string | null;
   produtoAlvo?: string | null;
   loteId?: string | null;
+  local?: string | null;
   instrucao?: string;
   quantidadeRequerida?: number;
+  quantidadeAbastecida?: number | null;
   criadoPor?: string;
 }
 
@@ -47,7 +53,14 @@ export async function listarTarefas(filtro?: { status?: string; tipo?: string })
     const data = await apiRequest<TarefaDoc[]>(endpoint, {
       cacheKey: CACHE_KEYS.TAREFAS,
     });
-    return Array.isArray(data) ? data : [];
+    if (!Array.isArray(data)) return [];
+
+    // Garante filtragem exata mesmo quando o backend não filtra query param `status`
+    return data.filter((t) => {
+      if (filtro?.status && t.status !== filtro.status) return false;
+      if (filtro?.tipo && t.tipo !== filtro.tipo) return false;
+      return true;
+    });
   } catch (error) {
     console.error('Erro ao listar tarefas:', error);
     return [];

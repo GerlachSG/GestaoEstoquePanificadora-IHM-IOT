@@ -1,33 +1,35 @@
-import React, { useEffect, useMemo, useState, useCallback } from 'react';
+import { router, useNavigation } from 'expo-router';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import {
-  ActivityIndicator,
-  Alert,
-  Keyboard,
-  KeyboardAvoidingView,
-  Modal,
-  Platform,
-  ScrollView,
-  StyleSheet,
-  Text,
-  TextInput,
-  TouchableOpacity,
-  View,
+    ActivityIndicator,
+    Alert,
+    BackHandler,
+    Keyboard,
+    KeyboardAvoidingView,
+    Modal,
+    Platform,
+    ScrollView,
+    StyleSheet,
+    Text,
+    TextInput,
+    TouchableOpacity,
+    View,
 } from 'react-native';
-import { router } from 'expo-router';
-import { Colors } from '../constants/Colors';
+import { Ionicons } from '@expo/vector-icons';
 import BotaoIndustrial from '../components/ui/BotaoIndustrial';
-import { useAppStore } from '../store/appStore';
-import {
-  listarTarefas,
-  criarTarefa,
-  concluirTarefa,
-  reabrirTarefa,
-  atualizarTarefa,
-  deletarTarefa,
-  TarefaDoc,
-} from '../services/api/tarefasService';
+import { Colors } from '../constants/Colors';
 import { listarCatalogo } from '../services/api/catalogoService';
 import { buscarLotesAtivos } from '../services/api/loteService';
+import {
+    atualizarTarefa,
+    concluirTarefa,
+    criarTarefa,
+    deletarTarefa,
+    listarTarefas,
+    reabrirTarefa,
+    TarefaDoc,
+} from '../services/api/tarefasService';
+import { useAppStore } from '../store/appStore';
 
 type AbaTarefas = 'menu' | 'pendentes' | 'realizadas';
 
@@ -124,6 +126,59 @@ export default function GestaoTarefasScreen() {
       clearInterval(intervalLotes);
     };
   }, [carregarTarefas, carregarCatalogo, carregarLotes]);
+
+  const navigation = useNavigation();
+
+  // Controla o retorno para o menu de tarefas ao invés de fechar a tela para o Início
+  const handleVoltar = useCallback(() => {
+    if (role === 'Gestor' && abaAtiva !== 'menu') {
+      setAbaAtiva('menu');
+      setFiltroTipo('todos');
+    } else {
+      if (router.canGoBack()) {
+        router.back();
+      } else {
+        router.replace('/');
+      }
+    }
+  }, [role, abaAtiva]);
+
+  // Intercepta o botão voltar do header nativo
+  useEffect(() => {
+    navigation.setOptions({
+      headerLeft: () => (
+        <TouchableOpacity
+          onPress={handleVoltar}
+          style={{
+            width: 40,
+            height: 40,
+            backgroundColor: '#FFFFFF',
+            justifyContent: 'center',
+            alignItems: 'center',
+            borderRadius: 20,
+            marginLeft: Platform.OS === 'web' ? 16 : 0,
+          }}
+        >
+          <Ionicons name="arrow-back" size={24} color="#111111" />
+        </TouchableOpacity>
+      ),
+    });
+  }, [navigation, handleVoltar]);
+
+  // Intercepta o botão físico de voltar do Android
+  useEffect(() => {
+    const onBackPress = () => {
+      if (role === 'Gestor' && abaAtiva !== 'menu') {
+        setAbaAtiva('menu');
+        setFiltroTipo('todos');
+        return true;
+      }
+      return false;
+    };
+
+    const subscription = BackHandler.addEventListener('hardwareBackPress', onBackPress);
+    return () => subscription.remove();
+  }, [role, abaAtiva]);
 
   useEffect(() => {
     if (role !== 'Gestor' && abaAtiva === 'menu') {
@@ -849,14 +904,14 @@ export default function GestaoTarefasScreen() {
 }
 
 const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: Colors.fundoEscuro, padding: 16 },
+  container: { flex: 1, backgroundColor: Colors.background, padding: 16 },
   header: { marginBottom: 8 },
   titulo: { color: '#FFFFFF', fontSize: 18, fontWeight: 'bold', textAlign: 'center' },
   subtitulo: { color: '#FFFFFF', fontSize: 11, textAlign: 'center', marginTop: 4 },
   menuContainer: { flex: 1, paddingHorizontal: 8, justifyContent: 'center' },
   botoesTopo: { gap: 8, marginBottom: 16 },
   lista: { paddingBottom: 18 },
-  card: { backgroundColor: Colors.fundoCard, borderWidth: 1, borderColor: '#111111', padding: 10, marginBottom: 10 },
+  card: { backgroundColor: Colors.surface, borderWidth: 1, borderColor: '#111111', padding: 10, marginBottom: 10 },
   cardRealizada: { backgroundColor: Colors.status.normal },
   cardTopo: { flexDirection: 'row', gap: 10, marginBottom: 8, alignItems: 'flex-start' },
   cardTitulo: { color: '#111111', fontSize: 18, fontWeight: 'bold', marginBottom: 6 },
@@ -869,7 +924,7 @@ const styles = StyleSheet.create({
     borderColor: '#111111',
   },
   badgeConcluida: {
-    backgroundColor: Colors.botaoBranco,
+    backgroundColor: Colors.surfaceLight,
     alignSelf: 'flex-start',
     paddingHorizontal: 8,
     paddingVertical: 4,
@@ -887,7 +942,7 @@ const styles = StyleSheet.create({
   filtrosGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginBottom: 16, justifyContent: 'space-between' },
   filtroItem: { width: '48.5%' },
   modalFundo: { flex: 1, backgroundColor: 'rgba(0,0,0,0.65)', justifyContent: 'center', padding: 16 },
-  modalCard: { backgroundColor: Colors.fundoCard, borderWidth: 1, borderColor: '#111111', padding: 14, maxHeight: '90%' },
+  modalCard: { backgroundColor: Colors.surface, borderWidth: 1, borderColor: '#111111', padding: 14, maxHeight: '90%' },
   modalTitulo: { color: '#111111', fontSize: 16, fontWeight: 'bold', textAlign: 'center', marginBottom: 12 },
   modalLabel: { color: '#111111', fontSize: 11, fontWeight: 'bold', marginBottom: 4, marginTop: 6 },
   input: {

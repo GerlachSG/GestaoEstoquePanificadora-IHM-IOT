@@ -70,6 +70,12 @@ export default function InventarioScreen() {
     );
   }
 
+  const formatarKg = (valor: number): string => {
+    if (isNaN(valor)) return '0';
+    const arredondado = Math.round((valor + Number.EPSILON) * 100) / 100;
+    return arredondado.toString();
+  };
+
   const renderItem = (item: InventarioItem) => {
     const statusReal = (item.status === 'vencido' ? 'urgente' : item.status) as keyof typeof Colors.status;
     const corBarra = Colors.status[statusReal] || '#111111';
@@ -98,8 +104,8 @@ export default function InventarioScreen() {
           </View>
 
           <View style={styles.itemValores}>
-            <Text style={styles.valorAtual}>{atual}kg </Text>
-            <Text style={styles.valorMaximo}>/ {maximo}kg</Text>
+            <Text style={styles.valorAtual}>{formatarKg(atual)}kg </Text>
+            <Text style={styles.valorMaximo}>/ {formatarKg(maximo)}kg</Text>
           </View>
         </View>
 

@@ -36,25 +36,25 @@
 
 | Item | Tela / Módulo | Arquivos Envolvidos | Status / Ação |
 | :--- | :--- | :--- | :--- |
-| **1** | **Novo Lote** | `app/novo-lote.tsx` | 🔒 **PROIBIDO MEXER** (100% preservada) |
-| **2.1** | **Remover Lote (Matéria-Prima)** | `app/remover-lote/scanner.tsx`, `manual.tsx` | 🔒 **Perfeito** (manter intacto) |
-| **2.2** | **Remover Lote (Produto Pronto)** | `app/_layout.tsx`, `app/remover-item/vitrine.tsx` | ✏️ Mudar título, seletor e cards de produtos |
-| **3.1** | **Dashboard - Câmara Fria** | `app/dashboard/camara.tsx` | 🔒 **Sem mexer agora** |
-| **3.2** | **Dashboard - Inventário** | `app/dashboard/inventario.tsx` | ✏️ Remover borda branca, alargar cards, popup de busca |
-| **3.3** | **Dashboard - Alertas de Lote** | `app/dashboard/alertas.tsx` | ✏️ Remover borda branca, substituir busca por popup de urgência |
-| **4** | **Gestão de Tarefas** | `app/gestao-tarefas.tsx` | 🔒 **Manter padrão atual** |
-| **5** | **Planejamento IA** | `components/ui/ChatInterface.tsx` | ✏️ Adicionar micro-animações leves nativas |
-| **6** | **Painel Gerencial** | `app/configuracoes/index.tsx` | ✏️ Botões do menu devem ser brancos |
-| **6.1** | **Produtos e Limites** | `app/configuracoes/produtos.tsx` | 🔒 **Excelente** (manter intacto) |
-| **6.2** | **Rendimento da Produção** | `app/_layout.tsx`, `app/relatorios/rendimento.tsx` | ✏️ Corrigir título no header, paleta de cores e empilhar cards |
-| **6.3** | **Exportar Relatório** | `app/relatorios/exportar.tsx` | ✏️ Estilo Novo Lote (Mês 6 meses, Tipo, Qtd Registros cinza) |
-| **7** | **Login** | `app/login.tsx` | ✏️ Repaginar com estética escura corporativa e logotipo |
-| **8** | **Produção - Home & Turno** | `app/_layout.tsx`, `app/producao/index.tsx` | ✏️ Header padrão da home, remover badge e dividir turno em 2 cards |
-| **8.1**| **Produção - Retirar Ingrediente**| `app/producao/retirar-ingrediente.tsx` | ✏️ Bordas arredondadas, restaurar fundo de card, popup estilo Novo Lote |
-| **8.2**| **Produção - Registrar Fornada** | `app/producao/registrar-fornada.tsx` | ✏️ Bordas arredondadas, restaurar fundo de card, modais |
-| **8.3**| **Produção - Registrar Perda** | `app/producao/registrar-perda.tsx` | ✏️ Bordas arredondadas, restaurar fundo, centralizar título |
-| **8.4**| **Produção - Encerrar Turno** | `app/producao/fechar-turno.tsx` | ✏️ Arredondar card e encurtar texto do botão para "Encerrar Turno" |
-| **9** | **Tokens e Cores Globais** | `constants/Colors.ts` | ✏️ Adicionar aliases (`fundoCard`, etc.) para sanar bugs de cores vazias |
+| **1** | **Novo Lote** | `app/novo-lote.tsx` |  **PROIBIDO MEXER** (100% preservada) |
+| **2.1** | **Remover Lote (Matéria-Prima)** | `app/remover-lote/scanner.tsx`, `manual.tsx` |  **Perfeito** (manter intacto) |
+| **2.2** | **Remover Lote (Produto Pronto)** | `app/_layout.tsx`, `app/remover-item/vitrine.tsx` |  Mudar título, seletor e cards de produtos |
+| **3.1** | **Dashboard - Câmara Fria** | `app/dashboard/camara.tsx` |  **Sem mexer agora** |
+| **3.2** | **Dashboard - Inventário** | `app/dashboard/inventario.tsx` |  Remover borda branca, alargar cards, popup de busca |
+| **3.3** | **Dashboard - Alertas de Lote** | `app/dashboard/alertas.tsx` |  Remover borda branca, substituir busca por popup de urgência |
+| **4** | **Gestão de Tarefas** | `app/gestao-tarefas.tsx` |  **Manter padrão atual** |
+| **5** | **Planejamento IA** | `components/ui/ChatInterface.tsx` |   Adicionar micro-animações leves nativas |
+| **6** | **Painel Gerencial** | `app/configuracoes/index.tsx` |   Botões do menu devem ser brancos |
+| **6.1** | **Produtos e Limites** | `app/configuracoes/produtos.tsx` |   **Excelente** (manter intacto) |
+| **6.2** | **Rendimento da Produção** | `app/_layout.tsx`, `app/relatorios/rendimento.tsx` |   Corrigir título no header, paleta de cores e empilhar cards |
+| **6.3** | **Exportar Relatório** | `app/relatorios/exportar.tsx` |   Estilo Novo Lote (Mês 6 meses, Tipo, Qtd Registros cinza) |
+| **7** | **Login** | `app/login.tsx` |   Repaginar com estética escura corporativa e logotipo |
+| **8** | **Produção - Home & Turno** | `app/_layout.tsx`, `app/producao/index.tsx` |   Header padrão da home, remover badge e dividir turno em 2 cards |
+| **8.1**| **Produção - Retirar Ingrediente**| `app/producao/retirar-ingrediente.tsx` |   Bordas arredondadas, restaurar fundo de card, popup estilo Novo Lote |
+| **8.2**| **Produção - Registrar Fornada** | `app/producao/registrar-fornada.tsx` |   Bordas arredondadas, restaurar fundo de card, modais |
+| **8.3**| **Produção - Registrar Perda** | `app/producao/registrar-perda.tsx` |   Bordas arredondadas, restaurar fundo, centralizar título |
+| **8.4**| **Produção - Encerrar Turno** | `app/producao/fechar-turno.tsx` |   Arredondar card e encurtar texto do botão para "Encerrar Turno" |
+| **9** | **Tokens e Cores Globais** | `constants/Colors.ts` |   Adicionar aliases (`fundoCard`, etc.) para sanar bugs de cores vazias |
 
 ---
 

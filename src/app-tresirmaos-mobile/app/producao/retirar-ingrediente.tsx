@@ -10,6 +10,14 @@ import { listarCatalogo, ProdutoCatalogo } from '../../services/api/catalogoServ
 import { buscarLotesAtivos, LotePayload } from '../../services/api/loteService';
 import { calcularDiasRestantes } from '../../utils/fefo';
 
+function normalizarItem(valor?: string | null): string {
+  return String(valor || '')
+    .trim()
+    .toLowerCase()
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '');
+}
+
 export default function RetirarIngredienteScreen() {
   const router = useRouter();
   const turnoAtivo = useAppStore((state) => state.turnoAtivo);
@@ -45,12 +53,12 @@ export default function RetirarIngredienteScreen() {
   const loteRecomendado = useMemo(() => {
     if (!itemSelecionado) return null;
 
-    const itemIdStr = itemSelecionado.id.toLowerCase();
-    const itemNomeStr = (itemSelecionado.displayName || '').toLowerCase();
+    const itemIdStr = normalizarItem(itemSelecionado.id);
+    const itemNomeStr = normalizarItem(itemSelecionado.displayName);
 
     const lotesDoItem = lotesAtivos.filter((l) => {
-      const lItem = (l.item || '').toLowerCase();
-      return lItem === itemIdStr || lItem === itemNomeStr;
+      const valoresDoLote = [l.item, l.itemNome, l.displayName].map(normalizarItem);
+      return valoresDoLote.some((valor) => valor === itemIdStr || valor === itemNomeStr);
     });
 
     if (lotesDoItem.length === 0) return null;

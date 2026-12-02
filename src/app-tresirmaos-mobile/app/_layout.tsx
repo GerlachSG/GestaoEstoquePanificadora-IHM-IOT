@@ -1,7 +1,8 @@
 import { useEffect, useState } from 'react';
 import { Stack, router } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
-import { TouchableOpacity, Text, Platform, View, ActivityIndicator } from 'react-native';
+import { TouchableOpacity, Platform, View, ActivityIndicator } from 'react-native';
+import { SafeAreaProvider, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useFonts, Inter_400Regular, Inter_500Medium, Inter_700Bold } from '@expo-google-fonts/inter';
 import { Ionicons } from '@expo/vector-icons';
 import { ToastProvider } from '../components/ui/CustomToast';
@@ -19,7 +20,8 @@ import { startNetworkMonitor, onNetworkChange, stopNetworkMonitor } from '../ser
 import { processQueue, getPendingCount } from '../services/cache/syncQueue';
 import { apiRequest } from '../services/api/apiClient';
 
-export default function AppLayout() {
+function AppLayoutContent() {
+  const insets = useSafeAreaInsets();
   const setAuthSession = useAppStore((state) => state.setAuthSession);
   const clearAuthSession = useAppStore((state) => state.clearAuthSession);
   const setEstoque = useAppStore((state) => state.setEstoque);
@@ -123,6 +125,13 @@ export default function AppLayout() {
   return (
     <ToastProvider>
       <StatusBar style="light" />
+      <View
+        style={{
+          flex: 1,
+          backgroundColor: Colors.background,
+          paddingBottom: Platform.OS === 'web' ? 0 : insets.bottom,
+        }}
+      >
       <Stack
         screenOptions={{
           headerStyle: { backgroundColor: Colors.header },
@@ -210,7 +219,15 @@ export default function AppLayout() {
         <Stack.Screen name="relatorios/rendimento" options={{ title: 'Rendimento' }} />
         <Stack.Screen name="relatorios/exportar" options={{ title: 'Exportar Relatório' }} />
       </Stack>
+      </View>
     </ToastProvider>
+  );
+}
 
+export default function AppLayout() {
+  return (
+    <SafeAreaProvider>
+      <AppLayoutContent />
+    </SafeAreaProvider>
   );
 }

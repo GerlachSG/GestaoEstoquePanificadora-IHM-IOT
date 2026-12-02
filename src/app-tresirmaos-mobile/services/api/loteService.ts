@@ -24,6 +24,10 @@ export interface LoteAlerta {
   id: string;
   item: string;
   idLote: string;
+  produtoId?: string;
+  origem?: string;
+  validade?: string;
+  pesoKg?: number;
   diasRestantes: number;
   status: 'vencido' | 'urgente' | 'alerta';
   mensagem: string;
