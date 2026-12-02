@@ -1,0 +1,18 @@
+# Variáveis de ambiente e segredos locais
+.env
+.env.*
+!.env.example
+serviceAccountKey.json
+config.local.js
+
+# Dependências e builds Node / Expo
+node_modules/
+.expo/
+dist/
+web-build/
+
+# Python
+__pycache__/
+*.pyc
+venv/
+.venv/

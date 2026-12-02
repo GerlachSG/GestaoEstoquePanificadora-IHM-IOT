@@ -1,4 +1,5 @@
 #include <WiFi.h>
+#include <WiFiClientSecure.h>
 #include <HTTPClient.h>
 #include <DHT.h>
 
@@ -8,10 +9,12 @@
 #define DHTPIN3 21
 
 const char* WIFI_SSID = "Blue Whale Storm"; // "WIFI_IOT_CFP301";
-const char* WIFI_PASSWORD = "Sesi2020";  // "Ac3sn0cfp1@iot";
+const char* WIFI_PASSWORD = "Sesi2020";     // "Ac3sn0cfp1@iot";
 
-const char* PYTHON_TELEMETRIA_URL = "http://10.141.185.11:8081/api/esp32/telemetria";
-const char* PYTHON_ALERTA_URL     = "http://10.141.185.11:8081/api/esp32/alertas";
+// URL base do servidor IoT (sem "/" no final):
+// - Mesma rede Wi-Fi do PC: use "http://IP_LOCAL_DO_PC:8081" (ex: "http://192.168.15.6:8081")
+// - Outra rede / Wi-Fi isolado: use direto a URL HTTPS do ngrok (ex: "https://seu-dominio.ngrok-free.app")
+const char* IOT_BASE_URL = "http://192.168.15.6:8081";
 
 // =========================
 // DEBUG DOS SENSORES
@@ -26,7 +29,6 @@ const float DEBUG_TEMP_BASE_3 = 25.0;
 const float DEBUG_UMID_BASE_1 = 55.0;
 const float DEBUG_UMID_BASE_2 = 56.0;
 const float DEBUG_UMID_BASE_3 = 54.0;
-
 
 // =========================
 // ALERTA MANUAL VIA SERIAL
@@ -92,17 +94,39 @@ bool podeEnviar(unsigned long ultimoEnvio) {
   return millis() - ultimoEnvio >= COOLDOWN_ALERTA;
 }
 
-bool enviarJson(const char* url, String json) {
+String montarUrl(const char* endpoint) {
+  String base = String(IOT_BASE_URL);
+  base.trim();
+  if (base.endsWith("/")) {
+    base.remove(base.length() - 1);
+  }
+  return base + String(endpoint);
+}
+
+bool enviarJson(const char* endpoint, String json) {
   if (WiFi.status() != WL_CONNECTED) {
     Serial.println("Wi-Fi desconectado. Nao foi possivel enviar requisicao.");
     return false;
   }
 
+  String url = montarUrl(endpoint);
   HTTPClient http;
-  http.begin(url);
-  http.addHeader("Content-Type", "application/json");
+  WiFiClientSecure secureClient;
 
-  Serial.println("Enviando JSON:");
+  if (url.startsWith("https://")) {
+    secureClient.setInsecure();
+    http.begin(secureClient, url);
+  } else {
+    http.begin(url);
+  }
+
+  http.addHeader("Content-Type", "application/json");
+  http.addHeader("Accept", "application/json");
+  http.addHeader("ngrok-skip-browser-warning", "true");
+  http.addHeader("Bypass-Tunnel-Reminder", "true");
+
+  Serial.print("POST -> ");
+  Serial.println(url);
   Serial.println(json);
 
   int code = http.POST(json);
@@ -115,7 +139,7 @@ bool enviarJson(const char* url, String json) {
     Serial.println("Resposta do servidor:");
     Serial.println(resposta);
     http.end();
-    return true;
+    return code >= 200 && code < 300;
   } else {
     Serial.print("Erro na requisicao: ");
     Serial.println(http.errorToString(code));
@@ -124,21 +148,22 @@ bool enviarJson(const char* url, String json) {
   }
 }
 
-void enviarTelemetria(float t1, float h1, float t2, float h2, float t3, float h3, float mediaTemp, float mediaUmid) {
+void enviarTelemetria(float t1, float h1, float t2, float h2, float t3, float h3, float mediaTemp, float mediaUmid, bool anomaliaAtiva) {
   String json = "{";
   json += "\"sensorId\":\"esp32-tres-sensores\",";
-  json += "\"t1\":" + String(t1, 2) + ",";
-  json += "\"h1\":" + String(h1, 2) + ",";
-  json += "\"t2\":" + String(t2, 2) + ",";
-  json += "\"h2\":" + String(h2, 2) + ",";
-  json += "\"t3\":" + String(t3, 2) + ",";
-  json += "\"h3\":" + String(h3, 2) + ",";
+  json += "\"t1\":" + (isnan(t1) ? String("null") : String(t1, 2)) + ",";
+  json += "\"h1\":" + (isnan(h1) ? String("null") : String(h1, 2)) + ",";
+  json += "\"t2\":" + (isnan(t2) ? String("null") : String(t2, 2)) + ",";
+  json += "\"h2\":" + (isnan(h2) ? String("null") : String(h2, 2)) + ",";
+  json += "\"t3\":" + (isnan(t3) ? String("null") : String(t3, 2)) + ",";
+  json += "\"h3\":" + (isnan(h3) ? String("null") : String(h3, 2)) + ",";
   json += "\"mediaTemp\":" + String(mediaTemp, 2) + ",";
-  json += "\"mediaUmid\":" + String(mediaUmid, 2);
+  json += "\"mediaUmid\":" + String(mediaUmid, 2) + ",";
+  json += "\"anomaliaAtiva\":" + String(anomaliaAtiva ? "true" : "false");
   json += "}";
 
   Serial.println("Enviando telemetria...");
-  enviarJson(PYTHON_TELEMETRIA_URL, json);
+  enviarJson("/api/esp32/telemetria", json);
 }
 
 void enviarAlerta(String descricao, String tipoAlerta, int sensor, float mediaTemp, float mediaUmid, float tempSensor, float umidSensor) {
@@ -147,22 +172,21 @@ void enviarAlerta(String descricao, String tipoAlerta, int sensor, float mediaTe
   json += "\"descricao\":\"" + descricao + "\",";
   json += "\"tipoAlerta\":\"" + tipoAlerta + "\",";
   json += "\"severidade\":\"ALTA\",";
-  json += "\"status\":\"PENDENTE\",";
+  json += "\"status\":\"urgente\",";
   json += "\"sensorComProblema\":" + String(sensor) + ",";
   json += "\"temperaturaMedia\":" + String(mediaTemp, 2) + ",";
   json += "\"umidadeMedia\":" + String(mediaUmid, 2) + ",";
-  json += "\"temperaturaSensor\":" + String(tempSensor, 2) + ",";
-  json += "\"umidadeSensor\":" + String(umidSensor, 2);
+  json += "\"temperaturaSensor\":" + (isnan(tempSensor) ? String("null") : String(tempSensor, 2)) + ",";
+  json += "\"umidadeSensor\":" + (isnan(umidSensor) ? String("null") : String(umidSensor, 2));
   json += "}";
 
   Serial.println("Enviando alerta...");
-  enviarJson(PYTHON_ALERTA_URL, json);
+  enviarJson("/api/esp32/alertas", json);
 }
 
 float getDebugTempSensor1() {
   return DEBUG_TEMP_BASE_1;
 }
-
 
 float getDebugHumidityOscilando(float base, int offset) {
   return base + ((cicloDebug + offset) % 3);
@@ -248,7 +272,7 @@ void lerComandoSerial() {
 
 void setup() {
   Serial.begin(115200);
-  Serial.println("Sistema de monitoramento com 3 DHT11");
+  Serial.println("Sistema de monitoramento com 3 DHT11 (DEBUG)");
   Serial.println("Modo debug por sensor habilitavel por true/false");
   Serial.println("Comandos seriais: alerta, alerta1, alerta2, alerta3, normal, acrescimo 12");
 
@@ -305,6 +329,14 @@ void loop() {
   float mediaTemp = somaTemp / validosTemp;
   float mediaUmid = somaUmid / validosUmid;
 
+  bool anomaliaT1 = !isnan(t1) && abs(t1 - mediaTemp) > LIMITE_TEMP;
+  bool anomaliaT2 = !isnan(t2) && abs(t2 - mediaTemp) > LIMITE_TEMP;
+  bool anomaliaT3 = !isnan(t3) && abs(t3 - mediaTemp) > LIMITE_TEMP;
+  bool anomaliaH1 = !isnan(h1) && abs(h1 - mediaUmid) > LIMITE_UMID;
+  bool anomaliaH2 = !isnan(h2) && abs(h2 - mediaUmid) > LIMITE_UMID;
+  bool anomaliaH3 = !isnan(h3) && abs(h3 - mediaUmid) > LIMITE_UMID;
+  bool anomaliaAtiva = anomaliaT1 || anomaliaT2 || anomaliaT3 || anomaliaH1 || anomaliaH2 || anomaliaH3;
+
   Serial.println("===== LEITURA DOS SENSORES =====");
   imprimirLeituraSensor("Sensor 1", t1, h1, DEBUG_SENSOR_1);
   imprimirLeituraSensor("Sensor 2", t2, h2, DEBUG_SENSOR_2);
@@ -319,39 +351,39 @@ void loop() {
   Serial.print(mediaUmid);
   Serial.println(" %");
 
-  enviarTelemetria(t1, h1, t2, h2, t3, h3, mediaTemp, mediaUmid);
+  enviarTelemetria(t1, h1, t2, h2, t3, h3, mediaTemp, mediaUmid, anomaliaAtiva);
 
-  if (!isnan(t1) && abs(t1 - mediaTemp) > LIMITE_TEMP && podeEnviar(ultimoAlertaTemp[0])) {
+  if (anomaliaT1 && podeEnviar(ultimoAlertaTemp[0])) {
     Serial.println("ALERTA: Sensor 1 com temperatura muito diferente da media!");
     enviarAlerta("Sensor 1 com temperatura muito diferente da media", "Temperatura Alta", 1, mediaTemp, mediaUmid, t1, h1);
     ultimoAlertaTemp[0] = millis();
   }
 
-  if (!isnan(t2) && abs(t2 - mediaTemp) > LIMITE_TEMP && podeEnviar(ultimoAlertaTemp[1])) {
+  if (anomaliaT2 && podeEnviar(ultimoAlertaTemp[1])) {
     Serial.println("ALERTA: Sensor 2 com temperatura muito diferente da media!");
     enviarAlerta("Sensor 2 com temperatura muito diferente da media", "Temperatura Alta", 2, mediaTemp, mediaUmid, t2, h2);
     ultimoAlertaTemp[1] = millis();
   }
 
-  if (!isnan(t3) && abs(t3 - mediaTemp) > LIMITE_TEMP && podeEnviar(ultimoAlertaTemp[2])) {
+  if (anomaliaT3 && podeEnviar(ultimoAlertaTemp[2])) {
     Serial.println("ALERTA: Sensor 3 com temperatura muito diferente da media!");
     enviarAlerta("Sensor 3 com temperatura muito diferente da media", "Temperatura Alta", 3, mediaTemp, mediaUmid, t3, h3);
     ultimoAlertaTemp[2] = millis();
   }
 
-  if (!isnan(h1) && abs(h1 - mediaUmid) > LIMITE_UMID && podeEnviar(ultimoAlertaUmid[0])) {
+  if (anomaliaH1 && podeEnviar(ultimoAlertaUmid[0])) {
     Serial.println("ALERTA: Sensor 1 com umidade muito diferente da media!");
     enviarAlerta("Sensor 1 com umidade muito diferente da media", "Umidade Alta", 1, mediaTemp, mediaUmid, t1, h1);
     ultimoAlertaUmid[0] = millis();
   }
 
-  if (!isnan(h2) && abs(h2 - mediaUmid) > LIMITE_UMID && podeEnviar(ultimoAlertaUmid[1])) {
+  if (anomaliaH2 && podeEnviar(ultimoAlertaUmid[1])) {
     Serial.println("ALERTA: Sensor 2 com umidade muito diferente da media!");
     enviarAlerta("Sensor 2 com umidade muito diferente da media", "Umidade Alta", 2, mediaTemp, mediaUmid, t2, h2);
     ultimoAlertaUmid[1] = millis();
   }
 
-  if (!isnan(h3) && abs(h3 - mediaUmid) > LIMITE_UMID && podeEnviar(ultimoAlertaUmid[2])) {
+  if (anomaliaH3 && podeEnviar(ultimoAlertaUmid[2])) {
     Serial.println("ALERTA: Sensor 3 com umidade muito diferente da media!");
     enviarAlerta("Sensor 3 com umidade muito diferente da media", "Umidade Alta", 3, mediaTemp, mediaUmid, t3, h3);
     ultimoAlertaUmid[2] = millis();

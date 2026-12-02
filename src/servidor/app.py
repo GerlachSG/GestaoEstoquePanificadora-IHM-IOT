@@ -2,15 +2,20 @@ from flask import Flask, request, jsonify
 from flask_cors import CORS
 import requests
 import socket
-import subprocess
-import os
-from config import HOST, PORT
-from state import update_telemetry, get_telemetry, push_alert, get_alerts, utc_now_iso
-from firestore_client import list_documents, get_document, create_alert
+from config import HOST, PORT, AZURE_API_URL, IOT_PUBLIC_URL
+from state import (
+    update_telemetry,
+    get_telemetry,
+    push_alert,
+    get_alerts,
+    clear_alerts,
+    normalizar_status_alerta,
+    utc_now_iso,
+)
+from azure_client import criar_tarefa_manutencao, consultar_endpoint_azure
 
 app = Flask(__name__)
 CORS(app)
-
 
 
 def get_local_ip():
@@ -27,29 +32,33 @@ def get_local_ip():
 
 def print_server_info():
     local_ip = get_local_ip()
-    print("=" * 58)
-    print("SERVIDOR ORQUESTRADOR INICIADO")
-    print("=" * 58)
-    print(f"Localhost      -> http://127.0.0.1:{PORT}")
-    print(f"IP da rede     -> http://{local_ip}:{PORT}")
-    print(f"Health check   -> http://{local_ip}:{PORT}/health")
-    print(f"Medidas (T/H)  -> http://{local_ip}:{PORT}/api/medidas")
-    print(f"Alertas        -> http://{local_ip}:{PORT}/api/alertas")
+    print("=" * 62)
+    print("SERVIDOR ORQUESTRADOR IoT INICIADO (INTEGRADO AO AZURE)")
+    print("=" * 62)
+    print(f"Localhost        -> http://127.0.0.1:{PORT}")
+    print(f"IP Rede (ESP32)  -> http://{local_ip}:{PORT}")
+    print(f"Health check     -> http://{local_ip}:{PORT}/health")
+    print(f"Medidas (App)    -> http://{local_ip}:{PORT}/api/medidas")
+    print(f"Alertas (App)    -> http://{local_ip}:{PORT}/api/alertas")
     print(f"ESP32 Telemetria -> http://{local_ip}:{PORT}/api/esp32/telemetria")
     print(f"ESP32 Alertas    -> http://{local_ip}:{PORT}/api/esp32/alertas")
-    print("=" * 58)
+    print("-" * 62)
+    print(f"URL Pública IoT  -> {IOT_PUBLIC_URL or '(rode: ngrok http ' + str(PORT) + ')'}")
+    print(f"Backend Azure    -> {AZURE_API_URL or '(nao configurado no .env)'}")
+    print("=" * 62)
 
 
 @app.get("/")
 def home():
-    return "Servidor orquestrador online!"
+    return "Servidor orquestrador IoT online!"
 
 
 @app.get("/health")
 def health():
     return jsonify({
         "ok": True,
-        "servico": "orquestrador-iot",
+        "servico": "orquestrador-iot-azure",
+        "azureConfigurado": bool(AZURE_API_URL),
         "timestamp": utc_now_iso(),
     })
 
@@ -66,6 +75,12 @@ def api_get_medidas():
 @app.get("/api/alertas")
 def api_get_alertas():
     return jsonify(get_alerts())
+
+
+@app.delete("/api/alertas")
+def api_delete_alertas():
+    clear_alerts()
+    return jsonify({"ok": True, "mensagem": "Alertas em memoria limpos"}), 200
 
 
 @app.post("/api/esp32/telemetria")
@@ -92,12 +107,15 @@ def esp32_post_alertas():
         if not data:
             return jsonify({"erro": "JSON invalido ou ausente"}), 400
 
+        severidade = data.get("severidade", "ALTA")
+        status_normalizado = normalizar_status_alerta(data.get("status"), severidade)
+
         alerta = {
             "sensorId": data.get("sensorId", "esp32-tres-sensores"),
             "descricao": data.get("descricao", "Alerta recebido do ESP32"),
             "tipoAlerta": data.get("tipoAlerta", "Leitura Anomala"),
-            "severidade": data.get("severidade", "ALTA"),
-            "status": data.get("status", "PENDENTE"),
+            "severidade": severidade,
+            "status": status_normalizado,
             "dataHora": utc_now_iso(),
             "sensorComProblema": data.get("sensorComProblema"),
             "temperaturaMedia": data.get("temperaturaMedia"),
@@ -106,91 +124,73 @@ def esp32_post_alertas():
             "umidadeSensor": data.get("umidadeSensor"),
         }
 
-        firestore_response = create_alert(alerta)
+        # 1. Salva imediatamente em memória para o App Mobile ler via /api/alertas
         alerta_local = dict(alerta)
-        alerta_local["firestoreDoc"] = firestore_response.get("name")
+        azure_sync = criar_tarefa_manutencao(alerta)
+        alerta_local["azureSync"] = azure_sync
         push_alert(alerta_local)
 
         return jsonify({
             "ok": True,
-            "mensagem": "Alerta salvo no Firestore",
+            "mensagem": "Alerta registrado no orquestrador IoT",
             "alerta": alerta_local,
         }), 200
-    except requests.HTTPError as e:
-        detalhe = e.response.text if e.response is not None else str(e)
-        return jsonify({
-            "erro": "Erro HTTP no Firestore",
-            "detalhe": detalhe,
-        }), 500
     except Exception as e:
         return jsonify({"erro": str(e)}), 500
 
 
-@app.get("/api/firebase/lotes")
-def get_lotes():
+@app.get("/api/azure/lotes")
+def get_lotes_azure():
     try:
-        page_size = int(request.args.get("pageSize", 100))
-        docs = list_documents("lotes", page_size)
-        return jsonify({"total": len(docs), "itens": docs}), 200
+        dados = consultar_endpoint_azure("/api/lotes", dict(request.args))
+        return jsonify(dados), 200
     except requests.HTTPError as e:
         status = e.response.status_code if e.response is not None else 500
         detalhe = e.response.text if e.response is not None else str(e)
-        return jsonify({"erro": "Erro ao buscar lotes", "detalhe": detalhe}), status
+        return jsonify({"erro": "Erro ao buscar lotes no Azure", "detalhe": detalhe}), status
     except Exception as e:
         return jsonify({"erro": str(e)}), 500
 
 
-@app.get("/api/firebase/lotes/<doc_id>")
-def get_lote_por_id(doc_id):
+@app.get("/api/azure/catalogo")
+def get_catalogo_azure():
     try:
-        doc = get_document("lotes", doc_id)
-        return jsonify(doc), 200
+        dados = consultar_endpoint_azure("/api/catalogo", dict(request.args))
+        return jsonify(dados), 200
     except requests.HTTPError as e:
         status = e.response.status_code if e.response is not None else 500
         detalhe = e.response.text if e.response is not None else str(e)
-        return jsonify({"erro": "Erro ao buscar lote", "detalhe": detalhe}), status
+        return jsonify({"erro": "Erro ao buscar catalogo no Azure", "detalhe": detalhe}), status
     except Exception as e:
         return jsonify({"erro": str(e)}), 500
 
 
-@app.get("/api/firebase/limites")
-def get_limites():
+@app.get("/api/azure/inventario")
+def get_inventario_azure():
     try:
-        page_size = int(request.args.get("pageSize", 100))
-        docs = list_documents("limites", page_size)
-        return jsonify({"total": len(docs), "itens": docs}), 200
+        dados = consultar_endpoint_azure("/api/inventario", dict(request.args))
+        return jsonify(dados), 200
     except requests.HTTPError as e:
         status = e.response.status_code if e.response is not None else 500
         detalhe = e.response.text if e.response is not None else str(e)
-        return jsonify({"erro": "Erro ao buscar limites", "detalhe": detalhe}), status
+        return jsonify({"erro": "Erro ao buscar inventario no Azure", "detalhe": detalhe}), status
     except Exception as e:
         return jsonify({"erro": str(e)}), 500
 
 
-@app.get("/api/firebase/limites/<doc_id>")
-def get_limite_por_id(doc_id):
+@app.get("/api/azure/tarefas")
+def get_tarefas_azure():
     try:
-        doc = get_document("limites", doc_id)
-        return jsonify(doc), 200
+        dados = consultar_endpoint_azure("/api/tarefas", dict(request.args))
+        return jsonify(dados), 200
     except requests.HTTPError as e:
         status = e.response.status_code if e.response is not None else 500
         detalhe = e.response.text if e.response is not None else str(e)
-        return jsonify({"erro": "Erro ao buscar limite", "detalhe": detalhe}), status
+        return jsonify({"erro": "Erro ao buscar tarefas no Azure", "detalhe": detalhe}), status
     except Exception as e:
         return jsonify({"erro": str(e)}), 500
 
 
 if __name__ == "__main__":
     print_server_info()
-    
-    if os.environ.get("WERKZEUG_RUN_MAIN") != "true":
-        print("\n==========================================================")
-        print("🌍 Iniciando LocalTunnel...")
-        print("URL Publica: https://temperaturas-api-igor.loca.lt")
-        print("==========================================================\n")
-        subprocess.Popen(
-            f"npx localtunnel --port {PORT} --subdomain temperaturas-api-igor",
-            shell=True
-        )
-        
     app.run(host=HOST, port=PORT, debug=True)
