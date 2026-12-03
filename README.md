@@ -165,6 +165,6 @@ O middleware que conecta as leituras rápidas da fábrica ao banco de dados Fire
   <br>
   <em>"A tecnologia industrial serve para amplificar as capacidades humanas, garantindo segurança e constância onde o esforço manual falha."</em>
   <br>
-  <strong>— Engenharia de Produção & IoT</strong>
+  <strong> - Engenharia de Produção & IoT - </strong>
   <br><br>
 </div>
