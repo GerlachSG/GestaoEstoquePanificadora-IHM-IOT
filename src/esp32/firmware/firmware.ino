@@ -11,9 +11,8 @@
 const char* WIFI_SSID = "Blue Whale Storm"; // "WIFI_IOT_CFP301";
 const char* WIFI_PASSWORD = "Sesi2020";     // "Ac3sn0cfp1@iot";
 
-// URL base do servidor IoT (sem "/" no final):
+// URL base do servidor IoT:
 // - Mesma rede Wi-Fi do PC: use "http://IP_LOCAL_DO_PC:8081" (ex: "http://192.168.15.6:8081")
-// - Outra rede / Wi-Fi isolado: use direto a URL HTTPS do ngrok (ex: "https://seu-dominio.ngrok-free.app")
 const char* IOT_BASE_URL = "http://192.168.15.6:8081";
 
 // =========================
