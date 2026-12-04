@@ -19,35 +19,27 @@
 
 <header class="top">
   <div class="brand">
-    <svg viewBox="0 0 48 48" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round" aria-hidden="true">
-      <path d="M24 42V14"/><path d="M24 14c-6-2-9-7-8-12 5 1 9 5 8 12z"/>
-      <path d="M24 14c6-2 9-7 8-12-5 1-9 5-8 12z"/>
-      <path d="M24 26c-6-2-9-7-8-12 5 1 9 5 8 12z"/>
-      <path d="M24 26c6-2 9-7 8-12-5 1-9 5-8 12z"/>
-      <path d="M24 38c-6-2-9-7-8-12 5 1 9 5 8 12z"/>
-      <path d="M24 38c6-2 9-7 8-12-5 1-9 5-8 12z"/>
-    </svg>
+    <img src="assets/logo.svg" alt="Três Irmãos">
     <strong>Painel Três Irmãos</strong>
   </div>
   <div class="sync" id="sync-line">Inicializando…</div>
   <div class="clock"><span id="clk-date">--/--/----</span><strong id="clk-time">--:--:--</strong></div>
+  <button type="button" class="refresh-btn" data-action="refresh-azure" aria-label="Atualizar dados do Azure agora">Atualizar</button>
 </header>
 
 <main class="grid">
   <!-- CARD 1: CÂMARA FRIA + HISTÓRICO -->
   <section class="card" id="card-cam">
-    <div class="card-h"><h2>Condições da Câmara Fria</h2></div>
+    <div class="card-h"><h2>Condições da Câmara Fria</h2><span class="meta" id="meta-cam"></span></div>
     <div class="card-b">
       <div class="cam-reads">
         <div class="med">
           <span class="med-label">Temperatura <span id="lvl-t"></span></span>
           <div class="status-box" id="box-t"><span id="val-t">--</span></div>
-          <span class="med-sub" id="trend-t">—</span>
         </div>
         <div class="med">
           <span class="med-label">Umidade <span id="lvl-u"></span></span>
           <div class="status-box" id="box-u"><span id="val-u">--</span></div>
-          <span class="med-sub" id="trend-u">—</span>
         </div>
       </div>
       <div class="chart-tools">
@@ -60,7 +52,7 @@
         </div>
       </div>
       <div class="chart-wrap"><canvas id="tempChart"></canvas></div>
-      <div class="cam-stats" id="cam-stats"></div>
+      <div class="pagebar" data-action="cam-opt" role="button" tabindex="0"><em>toque p/ ver opções</em></div>
     </div>
   </section>
 
