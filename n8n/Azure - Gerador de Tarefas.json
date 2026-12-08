@@ -1,0 +1,215 @@
+{
+  "name": "Azure - Gerador de Tarefas",
+  "nodes": [
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "hours",
+              "hoursInterval": 12
+            }
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.3,
+      "position": [
+        1632,
+        160
+      ],
+      "id": "9459e5c0-a9ee-4b1d-beee-487bae51b673",
+      "name": "Schedule Trigger"
+    },
+    {
+      "parameters": {
+        "url": "https://sua-api-exemplo.azurewebsites.net/api/inventario",
+        "options": {
+          "timeout": 8000
+        }
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.4,
+      "position": [
+        1840,
+        160
+      ],
+      "id": "508638d4-4fa5-4f81-b3a7-088fea15def9",
+      "name": "Inventario",
+      "executeOnce": true,
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "url": "https://sua-api-exemplo.azurewebsites.net/api/tarefas",
+        "options": {
+          "timeout": 8000
+        }
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.4,
+      "position": [
+        1984,
+        160
+      ],
+      "id": "d99d0078-a796-4f3b-8b38-357069c4718b",
+      "name": "Tarefas",
+      "executeOnce": true,
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "url": "https://sua-api-exemplo.azurewebsites.net/api/lotes?alertas=true",
+        "options": {
+          "timeout": 8000
+        }
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.4,
+      "position": [
+        2128,
+        160
+      ],
+      "id": "def90ecb-ce44-4251-bba7-61f4e8342a35",
+      "name": "AlertasLotes",
+      "executeOnce": true,
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "jsCode": "function extrairDados(nomeDoNo) {\n  let itens;\n  try {\n    itens = $(nomeDoNo).all();\n  } catch (e) {\n    return [];\n  }\n\n  if (!itens || itens.length === 0) return [];\n  if (itens.length > 1) {\n    return itens.map(i => i.json).filter(j => j && !j.error);\n  }\n\n  const json = itens[0].json;\n  if (!json || json.error) return [];\n\n  if (json.data && typeof json.data === 'string') {\n    try {\n      const parsed = JSON.parse(json.data);\n      return Array.isArray(parsed) ? parsed : [parsed];\n    } catch (err) {\n      return [];\n    }\n  }\n\n  if (Array.isArray(json)) return json;\n  return Object.keys(json).length > 0 ? [json] : [];\n}\n\nfunction norm(valor) {\n  return String(valor || '')\n    .trim()\n    .toLowerCase()\n    .normalize('NFD')\n    .replace(/[\\u0300-\\u036f]/g, '');\n}\n\nconst inventarioRaw = extrairDados('Inventario');\nconst tarefasRaw = extrairDados('Tarefas');\nconst alertasRaw = extrairDados('AlertasLotes');\n\nconst hoje = new Date().toISOString();\n\n// Deduplicação separada por tipo: descarte nunca bloqueia reposição\nconst lotesDescarteBloqueados = new Set();\nconst produtosReposicaoBloqueados = new Set();\n\ntarefasRaw.forEach(tarefa => {\n  if (norm(tarefa.status) !== 'pendente') return;\n\n  const tipoNorm = norm(tarefa.tipo);\n\n  if (tipoNorm === 'descarte' && tarefa.loteId) {\n    lotesDescarteBloqueados.add(String(tarefa.loteId));\n  }\n\n  if (tipoNorm === 'reposicao') {\n    if (tarefa.produto) produtosReposicaoBloqueados.add(norm(tarefa.produto));\n    if (tarefa.produtoAlvo) produtosReposicaoBloqueados.add(norm(tarefa.produtoAlvo));\n  }\n});\n\nconst tarefasParaCriar = [];\n\n// Agrupamento de validade (somente matéria-prima, ignorando vitrine/fornadas)\nconst analiseValidade = {};\n\nfunction somarValidade(chave, campo, peso) {\n  if (!chave) return;\n  if (!analiseValidade[chave]) {\n    analiseValidade[chave] = { vencido: 0, expirando7d: 0 };\n  }\n  analiseValidade[chave][campo] += peso;\n}\n\nalertasRaw.forEach(alerta => {\n  const loteId = alerta.idLote || alerta.id;\n  if (!loteId) return;\n\n  // Ignora lotes internos de vitrine/fornada\n  if (alerta.origem === 'interno' || String(loteId).toUpperCase().startsWith('FORNADA-')) {\n    return;\n  }\n\n  const nomeProd = alerta.item || alerta.produtoId || String(loteId);\n  const pesoKg = Number(alerta.pesoKg) || 0;\n  const chaveId = norm(alerta.produtoId);\n  const chaveNome = norm(nomeProd);\n\n  if (alerta.status === 'vencido') {\n    somarValidade(chaveId, 'vencido', pesoKg);\n    if (chaveNome && chaveNome !== chaveId) {\n      somarValidade(chaveNome, 'vencido', pesoKg);\n    }\n\n    if (!lotesDescarteBloqueados.has(String(loteId))) {\n      tarefasParaCriar.push({\n        tipo: 'descarte',\n        produto: nomeProd,\n        produtoAlvo: alerta.produtoId || nomeProd,\n        loteId: String(loteId),\n        local: null,\n        quantidadeRequerida: pesoKg,\n        quantidadeAbastecida: null,\n        status: 'pendente',\n        severidade: 'urgente',\n        instrucao: `Status Vencido (Descartar imediatamente): Lote ${loteId} venceu (${alerta.mensagem || 'validade expirada'}). Remover de circulação.`,\n        criadoEm: hoje,\n        criadoPor: 'sistema_autonomo'\n      });\n      lotesDescarteBloqueados.add(String(loteId));\n    }\n  } else if (alerta.status === 'urgente') {\n    somarValidade(chaveId, 'expirando7d', pesoKg);\n    if (chaveNome && chaveNome !== chaveId) {\n      somarValidade(chaveNome, 'expirando7d', pesoKg);\n    }\n  }\n});\n\n// Análise de reposição de matéria-prima (ruptura atual ou projeção 7d)\ninventarioRaw.forEach(item => {\n  const produtoId = item.id;\n  const nomeProduto = item.nome || item.id;\n  if (!nomeProduto) return;\n\n  const chaveId = norm(produtoId);\n  const chaveNome = norm(nomeProduto);\n\n  if (produtosReposicaoBloqueados.has(chaveId) || produtosReposicaoBloqueados.has(chaveNome)) {\n    return;\n  }\n\n  const estoqueBruto = Number(item.quantidadeAtualKg) || 0;\n  const limiteMin = Number(item.capacidadeMinKg) || 0;\n  const limiteMax = Number(item.capacidadeMaxKg) || 0;\n\n  if (limiteMin <= 0 && limiteMax <= 0) return;\n\n  const validadeInfo = analiseValidade[chaveId] || analiseValidade[chaveNome] || { vencido: 0, expirando7d: 0 };\n\n  const estoqueValido = Math.max(0, estoqueBruto - validadeInfo.vencido);\n  const estoqueProjetado = Math.max(0, estoqueValido - validadeInfo.expirando7d);\n  const alvoIdeal = limiteMax > limiteMin ? (limiteMin + limiteMax) / 2 : limiteMin;\n\n  let criarReposicao = false;\n  let instrucao = '';\n  let qtdRequerida = 0;\n  let severidade = 'alerta';\n\n  if (estoqueValido < limiteMin) {\n    criarReposicao = true;\n    qtdRequerida = alvoIdeal - estoqueValido;\n    severidade = 'urgente';\n    instrucao = `Status Urgente (Crítico): Estoque válido atual (${estoqueValido.toFixed(1)}kg) está abaixo do mínimo (${limiteMin}kg). Repor para atingir o nível ideal de ${alvoIdeal.toFixed(1)}kg.`;\n  } else if (estoqueProjetado < limiteMin && validadeInfo.expirando7d > 0) {\n    criarReposicao = true;\n    qtdRequerida = alvoIdeal - estoqueProjetado;\n    severidade = 'alerta';\n    instrucao = `Status Alerta (Vence em breve): Nos próximos 7 dias, ${validadeInfo.expirando7d.toFixed(1)}kg irão vencer e o estoque cairá para ${estoqueProjetado.toFixed(1)}kg (mínimo: ${limiteMin}kg). Solicitar reposição preventiva para manter o nível ideal de ${alvoIdeal.toFixed(1)}kg.`;\n  }\n\n  if (criarReposicao) {\n    tarefasParaCriar.push({\n      tipo: 'reposicao',\n      produto: nomeProduto,\n      produtoAlvo: produtoId || nomeProduto,\n      loteId: null,\n      local: null,\n      quantidadeRequerida: Math.ceil(qtdRequerida > 0 ? qtdRequerida : 1),\n      quantidadeAbastecida: 0,\n      status: 'pendente',\n      severidade,\n      instrucao,\n      criadoEm: hoje,\n      criadoPor: 'sistema_autonomo'\n    });\n    if (chaveId) produtosReposicaoBloqueados.add(chaveId);\n    if (chaveNome) produtosReposicaoBloqueados.add(chaveNome);\n  }\n});\n\nif (tarefasParaCriar.length === 0) {\n  return [{ json: { nenhuma_tarefa: true } }];\n}\n\nreturn tarefasParaCriar.map(t => ({ json: t }));"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2272,
+        160
+      ],
+      "id": "91a9a7f0-98b3-4705-88f2-160e55b2ca0b",
+      "name": "Code in JavaScript"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://sua-api-exemplo.azurewebsites.net/api/tarefas",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ $json }}",
+        "options": {
+          "timeout": 8000
+        }
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.4,
+      "position": [
+        2640,
+        160
+      ],
+      "id": "ddd7f45d-b59a-400f-a9f7-364e918365a0",
+      "name": "Criar Tarefa Azure",
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "boolean": [
+            {
+              "value1": "={{ $json.nenhuma_tarefa }}",
+              "value2": true
+            }
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 1,
+      "position": [
+        2448,
+        160
+      ],
+      "id": "bb95d21e-819a-4f68-8f76-dc83242cc226",
+      "name": "Tem Tarefas?"
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Schedule Trigger": {
+      "main": [
+        [
+          {
+            "node": "Inventario",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Inventario": {
+      "main": [
+        [
+          {
+            "node": "Tarefas",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Tarefas": {
+      "main": [
+        [
+          {
+            "node": "AlertasLotes",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "AlertasLotes": {
+      "main": [
+        [
+          {
+            "node": "Code in JavaScript",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Code in JavaScript": {
+      "main": [
+        [
+          {
+            "node": "Tem Tarefas?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Tem Tarefas?": {
+      "main": [
+        [],
+        [
+          {
+            "node": "Criar Tarefa Azure",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": true,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate"
+  },
+  "versionId": "EXEMPLO_VERSION_ID_GERADOR_TAREFAS",
+  "meta": {
+    "instanceId": "SEU_INSTANCE_ID_N8N_EXEMPLO"
+  },
+  "nodeGroups": [],
+  "id": "EXEMPLO_WORKFLOW_ID_GERADOR_TAREFAS",
+  "tags": []
+}
