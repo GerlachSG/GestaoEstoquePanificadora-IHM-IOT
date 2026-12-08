@@ -1,170 +1,341 @@
-# GESTÃO DE ESTOQUE & MONITORAMENTO IoT — PANIFICADORA INDUSTRIAL
-
-> Solução inteligente integrada (IHM Mobile + IoT + IA Acionável + Backend) projetada para otimizar a gestão de estoques físicos e o controle térmico de câmaras frias em panificações industriais.
-
 <div align="center">
-  <img src="src/img/GestãoEstoque.png" alt="Demonstração do Sistema" width="80%">
+  <img src="https://capsule-render.vercel.app/api?type=waving&color=0:161D1E,50:2D393B,100:46585B&height=175&section=header&text=GesP%C3%A3o%20%E2%80%A2%20SIGE%204.0&fontSize=42&fontColor=FFFFFF&animation=fadeIn&fontAlignY=35&desc=Gest%C3%A3o%20Industrial%20de%20Estoque%2C%20Telemetria%20IIoT%20e%20IA%20Operacional&descAlignY=58&descSize=16" width="100%" alt="Banner GesPão" />
+  <br />
+  <p>
+    <img src="https://img.shields.io/badge/STATUS-MVP_CONCLU%C3%8DDO-2D393B?style=for-the-badge" height="30" alt="Status" />
+    <img src="https://img.shields.io/badge/CLOUD-MICROSOFT_AZURE-2D393B?style=for-the-badge&logo=microsoftazure&logoColor=white" height="30" alt="Azure" />
+    <img src="https://img.shields.io/badge/MOBILE-EXPO_%26_REACT_NATIVE-2D393B?style=for-the-badge&logo=expo&logoColor=white" height="30" alt="Expo" />
+    <img src="https://img.shields.io/badge/IIoT-ESP32_%26_FLASK-2D393B?style=for-the-badge&logo=espressif&logoColor=white" height="30" alt="ESP32" />
+    <img src="https://img.shields.io/badge/IA-n8n_%26_VERTEX_AI-2D393B?style=for-the-badge&logo=n8n&logoColor=white" height="30" alt="n8n" />
+  </p>
 </div>
 
-<br>
+<h2>Pilares da Solução</h2>
 
-[![Status do Projeto](https://img.shields.io/badge/STATUS-PROT%C3%93TIPO_FINALIZADO-4CAF50?style=for-the-badge)](#)
-[![Stack Tecnológica](https://img.shields.io/badge/TECNOLOGIAS-REACT_NATIVE_|_FLASK_|_ESP32_|_FIREBASE-1976D2?style=for-the-badge)](#)
+<table width="100%">
+  <tr>
+    <td width="50%" valign="top">
+      <h4>1. Controle FEFO e Rastreabilidade por QR Code</h4>
+      <p>Geração e impressão de etiquetas térmicas (300 px) por volume físico. O algoritmo <strong>FEFO</strong> (<em>First Expired, First Out</em>) prioriza automaticamente os insumos mais próximos do vencimento durante a retirada para produção e emite alertas visuais por faixa crítica.</p>
+    </td>
+    <td width="50%" valign="top">
+      <h4>2. Telemetria IIoT com Tripla Redundância</h4>
+      <p>Monitoramento contínuo da câmara fria a cada <strong>2,5 s</strong> via <strong>ESP32 + 3 sensores DHT11</strong>. Desvios superiores a <strong>5,0 °C</strong> ou <strong>35,0%</strong> de umidade em relação à média isolam falhas de hardware e abrem tarefas automáticas de manutenção na nuvem.</p>
+    </td>
+  </tr>
+  <tr>
+    <td width="50%" valign="top">
+      <h4>3. Copiloto IA e Automação Operacional</h4>
+      <p>Fluxos no <strong>n8n + Google Vertex AI</strong> permitem consultas em linguagem natural sobre o estado da fábrica, retornando cartões interativos de ação (ajuste de estoque mínimo/máximo) e gerando tarefas preventivas de reposição e descarte a cada 12 horas.</p>
+    </td>
+    <td width="50%" valign="top">
+      <h4>4. Visão Chão de Fábrica (Kiosk) e Segurança</h4>
+      <p>Painel industrial <strong>Kiosk v2.2</strong> de alto contraste projetado para leitura a 5 metros em Raspberry Pi 4, aliado à autenticação corporativa via <strong>Microsoft Entra ID (OAuth 2.0 + PKCE + 2FA)</strong> e controle de acesso por papéis (RBAC).</p>
+    </td>
+  </tr>
+</table>
 
----
+<br />
 
-## 📖 O QUE É E QUAL PROBLEMA RESOLVE?
+<h2>Arquitetura do Ecossistema</h2>
 
-Em uma panificadora industrial, a eficiência da operação física e a conservação da matéria-prima (como leveduras, manteigas e insumos sensíveis) são críticas. A falha no controle de validade ou a variação imperceptível na temperatura de uma câmara fria podem gerar perdas financeiras severas e paradas na produção.
+<table width="100%">
+  <tr>
+    <td width="33.3%" valign="top">
+      <div align="center">
+        <img src="https://img.shields.io/badge/1._BORDA_%26_CH%C3%83O_DE_F%C3%81BRICA-2D393B?style=for-the-badge" width="100%" height="28" alt="Borda" />
+      </div>
+      <br />
+      <ul>
+        <li><strong>ESP32 + 3x DHT11</strong> (GPIOs 4, 5 e 21) enviando telemetria HTTP a cada <code>2,5s</code>.</li>
+        <li><strong>Servidor Orquestrador Flask</strong> filtrando leituras em memória e convertendo desvios em tarefas.</li>
+        <li><strong>IHM Mobile (Expo)</strong> imprimindo etiquetas QR na <strong>Zebra ZD230</strong> e operando lotes/turnos.</li>
+        <li><strong>Painel Kiosk v2.2</strong> em Raspberry Pi 4 consultando Flask (<code>30s</code>) e Azure (<code>10min</code>).</li>
+      </ul>
+    </td>
+    <td width="33.3%" valign="top">
+      <div align="center">
+        <img src="https://img.shields.io/badge/2._NUVEM_MICROSOFT_AZURE-2D393B?style=for-the-badge" width="100%" height="28" alt="Nuvem Azure" />
+      </div>
+      <br />
+      <ul>
+        <li><strong>Microsoft Entra ID</strong> provendo login corporativo OAuth 2.0 + PKCE com 2FA obrigatório.</li>
+        <li><strong>Azure Functions (Node.js)</strong> expondo 9 endpoints REST para toda a regra de negócio.</li>
+        <li><strong>Azure Cosmos DB (NoSQL)</strong> centralizando 7 containers particionados como fonte única de verdade.</li>
+      </ul>
+    </td>
+    <td width="33.3%" valign="top">
+      <div align="center">
+        <img src="https://img.shields.io/badge/3._INTELIG%C3%8ANCIA_OPERACIONAL-2D393B?style=for-the-badge" width="100%" height="28" alt="Inteligencia" />
+      </div>
+      <br />
+      <ul>
+        <li><strong>Agente Analise IA (n8n)</strong> integrado ao <strong>Google Vertex AI</strong> via webhook HTTPS.</li>
+        <li><strong>Subfluxo de Contexto</strong> consolidando inventário, tarefas e movimentações em tempo real.</li>
+        <li><strong>Gerador de Tarefas</strong> rodando a cada <code>12h</code> para criar ordens de reposição e descarte.</li>
+      </ul>
+    </td>
+  </tr>
+</table>
 
-Este sistema foi projetado de ponta a ponta para resolver estes problemas por meio de três pilares integrados:
+<table width="100%">
+  <thead>
+    <tr>
+      <th align="left">Módulo</th>
+      <th align="left">Diretório</th>
+      <th align="left">Stack Principal</th>
+      <th align="left">Responsabilidade</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td><strong>IHM Mobile</strong></td>
+      <td><code>src/app-tresirmaos-mobile</code></td>
+      <td>React Native 0.88, Expo 58, TypeScript, Zustand</td>
+      <td>Operação de lotes, scanner QR, produção FEFO, tarefas, relatórios PDF e chat IA (com cache e fila de contingência).</td>
+    </tr>
+    <tr>
+      <td><strong>Painel Kiosk</strong></td>
+      <td><code>src/app-tresirmaos-desktop</code></td>
+      <td>HTML5, CSS3, JavaScript Vanilla</td>
+      <td>Dashboard industrial para Raspberry Pi 4 + monitor PDV com gráficos térmicos e rotação automática.</td>
+    </tr>
+    <tr>
+      <td><strong>API Serverless</strong></td>
+      <td><code>src/Functions API</code></td>
+      <td>Azure Functions (Node.js), Cosmos DB</td>
+      <td>9 funções REST gerenciando 7 containers NoSQL (<code>catalogo</code>, <code>lotes</code>, <code>movimentacoes</code>, <code>turnos</code>, <code>producao_eventos</code>, <code>produtos</code>, <code>tarefas</code>).</td>
+    </tr>
+    <tr>
+      <td><strong>Orquestrador IoT</strong></td>
+      <td><code>src/servidor</code></td>
+      <td>Python 3.10+, Flask, Requests</td>
+      <td>Recepção de telemetria em memória, proxy Azure e conversão automática de anomalias de sensores em tarefas de manutenção.</td>
+    </tr>
+    <tr>
+      <td><strong>Firmware Câmara</strong></td>
+      <td><code>src/esp32</code></td>
+      <td>C++ (Arduino), DHT Sensor Library</td>
+      <td>Leitura tripla redundante, filtragem de erros, cálculo de desvio térmico/umidade e modo <code>Debug.ino</code> para simulação serial.</td>
+    </tr>
+    <tr>
+      <td><strong>Agentes de IA</strong></td>
+      <td><code>n8n</code></td>
+      <td>n8n, Google Vertex AI, JavaScript</td>
+      <td>3 fluxos integrados: Análise Conversacional, Consulta de Contexto da Padaria e Gerador Preventivo de Tarefas.</td>
+    </tr>
+  </tbody>
+</table>
 
-1. **Gestão de Validade Inteligente (FEFO)**: Substitui o controle manual ou planilhas estáticas por uma IHM (Interface Homem-Máquina) móvel que mapeia volumes físicos por código de barras e prioriza automaticamente o consumo dos lotes mais próximos do vencimento (*First Expired, First Out*).
-2. **Prevenção Ativa de Falhas de IoT**: Uma câmara fria monitorada por um único sensor está exposta a leituras incorretas (se o sensor quebrar ou congelar). Nossa solução utiliza uma **rede de tripla redundância (3 sensores DHT11)** conectada a um ESP32, calculando desvios térmicos em tempo real para isolar falhas de sensores antes que a temperatura geral seja comprometida.
-3. **Tomada de Decisão com IA Acionável**: Integrada a fluxos de automação no **n8n**, a aplicação converte análises de inteligência artificial em cartões interativos de ação direta no app móvel (e.g., sugerir reajustes automáticos de estoque mínimo/máximo com base na sazonalidade).
+<br />
 
----
+<h2>Perfis de Acesso (RBAC)</h2>
 
-## 📐 ARQUITETURA DA SOLUÇÃO
+<table width="100%">
+  <thead>
+    <tr>
+      <th align="left">Funcionalidade</th>
+      <th align="center">Gestor</th>
+      <th align="center">Operador</th>
+      <th align="center">Produção (Padeiro)</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td>Entrada e Baixa de Estoque (Novo Lote / Scanner QR)</td>
+      <td align="center">Sim</td>
+      <td align="center">Sim</td>
+      <td align="center">Sim</td>
+    </tr>
+    <tr>
+      <td>Dashboard (Câmara Fria, Inventário e Alertas FEFO)</td>
+      <td align="center">Sim</td>
+      <td align="center">Sim</td>
+      <td align="center">Sim</td>
+    </tr>
+    <tr>
+      <td>Gestão de Tarefas Operacionais e de Manutenção</td>
+      <td align="center">Completa</td>
+      <td align="center">Sim</td>
+      <td align="center">&mdash;</td>
+    </tr>
+    <tr>
+      <td>Módulo de Produção (Turnos, Consumo FEFO, Fornadas e Perdas)</td>
+      <td align="center">&mdash;</td>
+      <td align="center">&mdash;</td>
+      <td align="center">Sim</td>
+    </tr>
+    <tr>
+      <td>Planejamento IA (Consultas Naturais e Cartões de Ação)</td>
+      <td align="center">Sim</td>
+      <td align="center">&mdash;</td>
+      <td align="center">&mdash;</td>
+    </tr>
+    <tr>
+      <td>Painel Gerencial (Limites de Catálogo, Rendimento e Auditoria PDF)</td>
+      <td align="center">Sim</td>
+      <td align="center">&mdash;</td>
+      <td align="center">&mdash;</td>
+    </tr>
+  </tbody>
+</table>
 
-O projeto funciona como um ecossistema integrado de IHM, IoT, Orquestração de Rede e Armazenamento em Nuvem. O fluxo de informações pode ser visualizado abaixo:
+<br />
 
-```mermaid
-graph TD
-    %% Nós de Hardware/IoT
-    subgraph IoT_Câmara_Fria [IoT - Câmara Fria]
-        S1[Sensor DHT11 1] --> ESP32[ESP32 Controller]
-        S2[Sensor DHT11 2] --> ESP32
-        S3[Sensor DHT11 3] --> ESP32
-    end
+<h2>Estrutura do Repositório</h2>
 
-    %% Nós de Servidor e Cloud
-    subgraph Backend_Cloud [Backend & Cloud Infrastructure]
-        ESP32 -- "HTTPS/JSON Telemetria" --> Flask[Servidor Orquestrador Flask]
-        ESP32 -- "HTTPS/JSON Alertas (Desvio)" --> Flask
-        Flask -- "Leitura/Escrita REST" --> Firestore[(Firebase Firestore)]
-        n8n[Automador IA n8n] -- "Webhooks / JSON de IA" --> AppMobile
-    end
-
-    %% IHM Mobile
-    subgraph IHM_Mobile [Interface Móvel - IHM]
-        AppMobile[App React Native + Expo] -- "Zustand (Estado Local)" --> UI[Telas / Dashboards / Tarefas]
-        UI -- "Escaneamento Câmera" --> Lotes[Entrada/Baixa de Volumes]
-        Firestore -- "Sincronização Lotes e Alertas" --> AppMobile
-    end
-
-    %% Conexões de estilo
-    style ESP32 fill:#1976D2,stroke:#fff,stroke-width:2px,color:#fff
-    style Flask fill:#768AA4,stroke:#fff,stroke-width:2px,color:#fff
-    style Firestore fill:#FBC02D,stroke:#fff,stroke-width:2px,color:#111
-    style AppMobile fill:#212121,stroke:#fff,stroke-width:2px,color:#fff
-    style n8n fill:#F44336,stroke:#fff,stroke-width:2px,color:#fff
-```
-
----
-
-## 📁 ORGANIZAÇÃO DO REPOSITÓRIO
-
-Para manter o projeto limpo, limítrofe e modularizado, os arquivos estão organizados na seguinte estrutura objetiva de diretórios:
-
-```text
+<pre><code>GestaoEstoquePanificadora-IHM-IOT/
 ├── src/
+│   ├── Functions API/                # 9 endpoints Serverless (Azure Functions + Cosmos DB)
+│   ├── app-tresirmaos-desktop/       # Painel Industrial Kiosk v2.2 (HTML/CSS/JS)
+│   ├── app-tresirmaos-mobile/        # Aplicativo IHM (React Native + Expo Router)
+│   │   ├── app/                      # Rotas e telas por perfil RBAC
+│   │   ├── components/ui/            # Design System industrial e Chat IA
+│   │   ├── services/                 # Clientes Azure, cache offline, fila de sync e n8n
+│   │   └── utils/                    # Motor de priorização FEFO
 │   ├── esp32/
-│   │   ├── Debug/
-│   │   │   └── Debug.ino             # Firmware do ESP32 com módulo de depuração e simulação ativo
-│   │   └── firmware/
-│   │       └── firmware.ino          # Firmware de Produção (Leitura direta e real dos sensores DHT11)
-│   ├── servidor/
-│   │   ├── app.py                    # Servidor orquestrador Flask (API REST)
-│   │   ├── config.py                 # Configurações globais e endpoints do Firestore REST API
-│   │   ├── firestore_client.py       # Cliente nativo HTTP para comunicação direta com o Firebase Firestore
-│   │   ├── state.py                  # Gerenciador de cache local de telemetrias e alertas em memória
-│   │   └── serviceAccountKey.json    # Credenciais seguras de acesso ao banco de dados Cloud
-│   └── img/
-│       └── GestãoEstoque.png         # Imagem de demonstração do sistema
-└── README.md                         # Documentação principal do projeto
-```
+│   │   ├── Debug/Debug.ino           # Firmware de bancada com injeção de falhas via Serial
+│   │   └── firmware/firmware.ino     # Firmware de produção para 3 sensores DHT11
+│   └── servidor/                     # Middleware IoT em Flask + cliente de integração Azure
+│   ├── n8n/
+│       ├── Azure - Analise IA.json
+│       ├── Azure - Consultar Contexto Padaria.json
+│       └── Azure - Gerador de Tarefas.json
+└── README.md</code></pre>
 
----
+<br />
 
-## 🛠️ COMPONENTES DO PROJETO
+<h2>Guia de Instalação e Execução</h2>
 
-### 1. IHM Mobile (React Native + Expo Router)
-O coração da operação na fábrica. Desenhado sob um **Design System industrial rígido** (paleta de alta visibilidade e contraste para ambientes fabris), ele gerencia os fluxos físicos de estoque:
-*   **Controle FEFO**: Exibição visual de prioridade de lotes com base na proximidade de validade.
-*   **Baixa por Código de Barras**: Scanner nativo acoplado à câmera do celular para liberação ultra-rápida de Volumes.
-*   **Gestão de Tarefas com RBAC**:
-    *   **Gestor**: Criação manual de tarefas, controle total de visualização, edição, deleção e aceitação/rejeição de propostas geradas por IA.
-    *   **Operador**: Visualização restrita a tarefas pendentes com botão de conclusão rápida (com registro automático de e-mail e data/hora para auditoria).
-*   **Cérebro Zustand**: Gerenciamento de estado local denso para reduzir custos de banda em tráfego com o Firebase.
+<p>
+  <strong>Pré-requisitos globais:</strong> <code>Git</code>, <code>Python 3.10+</code>, <code>Node.js 24.x</code>, <code>Arduino IDE 2.x</code> (com pacote <code>esp32</code> e biblioteca <code>DHT sensor library</code>), instância <code>n8n</code> e recursos provisionados no <code>Microsoft Azure</code> (Functions, Cosmos DB e Entra ID).
+</p>
 
-### 2. Monitoramento IoT (ESP32 + 3x DHT11)
-Instalado fisicamente na câmara fria, ele executa um algoritmo inteligente na ponta:
-*   **Redundância Térmica**: Lê 3 sensores físicos diferentes em zonas distintas da câmara.
-*   **Cálculo Dinâmico de Média**: Elimina leituras espúrias (*NaN*) e calcula as médias reais de Temperatura e Umidade.
-*   **Alerta de Anomalia de Sensores**: Se algum sensor apresentar um desvio térmico superior a **5.0°C** ou desvio de umidade maior que **35.0%** em relação à média dos demais, um alerta com nível de severidade **CRÍTICA** é enviado imediatamente ao servidor Flask, indicando com precisão qual sensor físico está falhando para substituição imediata.
-*   **Garantia de Conectividade**: Módulo de reconexão automática resiliente ao Wi-Fi para evitar perda de dados.
-*   *Nota: O diretório `src/esp32/Debug` dispõe de simulações integradas para testes em bancada sem necessidade de conectar sensores reais ou aquecer fisicamente o módulo.*
+<pre><code>git clone https://github.com/GerlachSG/GestaoEstoquePanificadora-IHM-IOT.git
+cd GestaoEstoquePanificadora-IHM-IOT</code></pre>
 
-### 3. Servidor Orquestrador (Flask + Google Cloud REST)
-O middleware que conecta as leituras rápidas da fábrica ao banco de dados Firestore na nuvem de forma performática e otimizada:
-*   **API REST**: Recebe telemetria de 2.5s em 2.5s do ESP32 e armazena os últimos logs em fila circular em memória (`state.py`), evitando sobrecarregar o Firestore com escritas repetitivas.
-*   **Comunicação Firebase Nativa**: Consome diretamente a API REST do Firestore com um tradutor dinâmico de tipos Python-Firestore (`firestore_client.py`), descartando a necessidade de SDKs pesados do Google Cloud no ambiente do servidor.
-*   **Alertas Persistentes**: Ao receber uma notificação de sensor anômalo do ESP32, registra instantaneamente o incidente no Firestore na coleção `alertas`, disparando notificações imediatas para a IHM dos gestores.
+<details>
+  <summary><strong>1. Nuvem: Azure Functions, Cosmos DB e Microsoft Entra ID</strong></summary>
+  <br />
+  <ol>
+    <li>Crie um banco NoSQL no <strong>Azure Cosmos DB</strong> (<code>default</code>) contendo os 7 containers e suas chaves de partição: <code>catalogo</code> (<code>/tipoItem</code>), <code>lotes</code> (<code>/item</code>), <code>movimentacoes</code> (<code>/anoMes</code>), <code>turnos</code> (<code>/anoMes</code>), <code>producao_eventos</code> (<code>/turnoId</code>), <code>produtos</code> (<code>/categoria</code>) e <code>tarefas</code> (<code>/tipo</code>).</li>
+    <li>Publique os 9 endpoints de <code>src/Functions API/</code> em uma Function App Node.js configurando a variável <code>COSMOS_DB_CONNECTION_STRING</code>.</li>
+    <li>No <strong>Microsoft Entra ID</strong>, crie um registro de aplicativo como <em>Cliente público/nativo</em>, ative o 2FA, cadastre as <em>App Roles</em> (<code>Gestor</code>, <code>Operador</code>, <code>Producao</code>) e copie o <code>Tenant ID</code> e o <code>Client ID</code>.</li>
+  </ol>
+</details>
 
----
+<details>
+  <summary><strong>2. Servidor Orquestrador IoT (Python + Flask)</strong></summary>
+  <br />
+  <p>Entre no diretório do servidor, crie o ambiente virtual e instale as dependências:</p>
+  <pre><code>cd src/servidor
+python -m venv venv
+# Windows (PowerShell):
+.\venv\Scripts\Activate.ps1
+# Linux / Raspberry Pi:
+source venv/bin/activate
+pip install Flask flask-cors requests</code></pre>
+  <p>Crie um arquivo <code>.env</code> dentro de <code>src/servidor/</code> informando o endereço da sua Function App:</p>
+  <pre><code>IOT_HOST=0.0.0.0
+IOT_PORT=8081
+AZURE_API_URL=https://&lt;SUA-FUNCTION-APP&gt;.azurewebsites.net</code></pre>
+  <p>Inicie o servidor e anote o IP local exibido no terminal (lembre-se de liberar a porta <code>8081/tcp</code> no firewall):</p>
+  <pre><code>python app.py</code></pre>
+</details>
 
-## 🚀 COMO EXECUTAR O PROJETO
+<details>
+  <summary><strong>3. Hardware IIoT: Montagem e Gravação do ESP32</strong></summary>
+  <br />
+  <ol>
+    <li>Conecte os 3 sensores <strong>DHT11</strong> na alimentação <code>3V3</code> e <code>GND</code>, ligando os pinos de dados em <code>GPIO 4</code> (Sensor 1), <code>GPIO 5</code> (Sensor 2) e <code>GPIO 21</code> (Sensor 3).</li>
+    <li>Abra <code>src/esp32/firmware/firmware.ino</code> (produção) ou <code>src/esp32/Debug/Debug.ino</code> (simulação em bancada via Monitor Serial a <code>115200 baud</code> usando os comandos <code>alerta1</code>, <code>alerta2</code>, <code>alerta3</code> e <code>normal</code>).</li>
+    <li>Configure a rede Wi-Fi <strong>2.4 GHz</strong> e o IP do servidor Flask nas constantes iniciais:</li>
+  </ol>
+  <pre><code>const char* WIFI_SSID = "&lt;SUA_REDE_2_4GHZ&gt;";
+const char* WIFI_PASSWORD = "&lt;SUA_SENHA&gt;";
+const char* IOT_BASE_URL = "http://&lt;IP_DO_SERVIDOR&gt;:8081";</code></pre>
+  <p>Selecione a placa <code>DOIT ESP32 DEVKIT V1</code> na Arduino IDE e faça o upload.</p>
+</details>
 
-### Pré-requisitos
-*   **Python 3.10+** instalado.
-*   **Arduino IDE** (com suporte a placa ESP32 instalado) e as bibliotecas `DHT sensor library` e `Adafruit Unified Sensor`.
-*   Arquivo de credenciais `serviceAccountKey.json` do seu projeto Firebase Firestore inserido dentro da pasta `src/servidor/`.
+<details>
+  <summary><strong>4. Fluxos de Automação e IA (n8n + Vertex AI)</strong></summary>
+  <br />
+  <ol>
+    <li>No <strong>n8n</strong>, importe primeiro <code>n8n/Azure - Consultar Contexto Padaria.json</code> e, na sequência, <code>Azure - Analise IA.json</code> e <code>Azure - Gerador de Tarefas.json</code>.</li>
+    <li>Associe sua credencial <em>Google Service Account (Vertex AI)</em> ao modelo de chat no fluxo <code>Analise IA</code> e selecione o subfluxo <code>Consultar Contexto Padaria</code> na ferramenta do agente.</li>
+    <li>Confira o domínio da sua Function App nos nós HTTP Request, ative os workflows e copie a <strong>Production URL</strong> (terminada em <code>/webhook/ia-analysis</code>).</li>
+  </ol>
+</details>
 
-### Configurando o Servidor Orquestrador
-1. Entre na pasta do servidor:
-   ```bash
-   cd src/servidor
-   ```
-2. Crie e ative um ambiente virtual virtualenv (opcional, porém recomendado):
-   ```bash
-   python -m venv venv
-   # No Windows:
-   .\venv\Scripts\activate
-   ```
-3. Instale as dependências leves:
-   ```bash
-   pip install Flask requests google-auth flask-cors
-   ```
-4. Execute o servidor:
-   ```bash
-   python app.py
-   ```
-   *O terminal exibirá os IPs locais e de rede. Anote o IP da rede (por exemplo, `http://192.168.1.15:8081`) para configurar no ESP32.*
+<details>
+  <summary><strong>5. Aplicativo Móvel IHM (React Native + Expo)</strong></summary>
+  <br />
+  <pre><code>cd src/app-tresirmaos-mobile
+npm install
+cp .env.example .env</code></pre>
+  <p>Preencha as variáveis de ambiente no arquivo <code>.env</code>:</p>
+  <pre><code>EXPO_PUBLIC_AZURE_API_URL=https://&lt;SUA-FUNCTION-APP&gt;.azurewebsites.net
+EXPO_PUBLIC_IOT_API_URL=http://&lt;IP_DO_SERVIDOR&gt;:8081
+EXPO_PUBLIC_N8N_WEBHOOK_URL=https://&lt;SEU-N8N&gt;/webhook/ia-analysis
+EXPO_PUBLIC_ENTRA_TENANT_ID=&lt;SEU_TENANT_ID&gt;
+EXPO_PUBLIC_ENTRA_CLIENT_ID=&lt;SEU_CLIENT_ID&gt;
+EXPO_PUBLIC_REDIRECT_URI=exp://localhost:8081</code></pre>
+  <p>Execute em desenvolvimento no Expo Go ou gere o instalador APK Android via EAS:</p>
+  <pre><code>npx expo start -c
+eas build --platform android --profile preview</code></pre>
+</details>
 
-### Gravando o ESP32
-1. Abra a **Arduino IDE**.
-2. Escolha qual versão deseja carregar:
-   *   **Para Testes de Bancada**: Abra o arquivo `src/esp32/Debug/Debug.ino`.
-   *   **Para Instalação Real na Câmara**: Abra o arquivo `src/esp32/firmware/firmware.ino`.
-3. Ajuste as credenciais de Wi-Fi nas linhas 10 e 11:
-   ```cpp
-   const char* WIFI_SSID = "SEU_WIFI";
-   const char* WIFI_PASSWORD = "SUA_SENHA";
-   ```
-4. Configure as URLs com o IP do seu servidor Flask (anotado no passo anterior) nas linhas 13 e 14:
-   ```cpp
-   const char* PYTHON_TELEMETRIA_URL = "http://IP_DO_SEU_SERVIDOR:8081/api/esp32/telemetria";
-   const char* PYTHON_ALERTA_URL     = "http://IP_DO_SEU_SERVIDOR:8081/api/esp32/alertas";
-   ```
-5. Conecte o ESP32 ao computador, selecione a placa e a porta correspondentes e clique em **Upload**.
+<details>
+  <summary><strong>6. Painel Industrial Kiosk v2.2 (Web / Raspberry Pi 4)</strong></summary>
+  <br />
+  <p>Em <code>src/app-tresirmaos-desktop/</code>, copie <code>config.example.js</code> para <code>config.local.js</code>, configure os endereços das APIs e sirva a aplicação via HTTP:</p>
+  <pre><code>cd src/app-tresirmaos-desktop
+python3 -m http.server 8000
+# Abrir em tela cheia no Raspberry Pi OS:
+chromium-browser --kiosk http://localhost:8000</code></pre>
+</details>
 
----
+<br />
 
-<div align="center">
-  <br>
-  <em>"A tecnologia industrial serve para amplificar as capacidades humanas, garantindo segurança e constância onde o esforço manual falha."</em>
-  <br>
-  <strong> - Engenharia de Produção & IoT - </strong>
-  <br><br>
-</div>
+<h2>Equipe GesPão</h2>
+
+<table width="100%">
+  <tr>
+    <td width="33.3%" align="center" valign="top">
+      <br />
+      <a href="https://github.com/eduardoamjunior">
+        <img src="https://github.com/eduardoamjunior.png" width="115" alt="Eduardo Augusto Miranda Junior" />
+      </a>
+      <br /><br />
+      <strong>Eduardo Augusto Miranda Junior</strong>
+      <br /><br />
+      <a href="https://github.com/eduardoamjunior"><img src="https://img.shields.io/badge/%E2%80%80GITHUB%E2%80%80-2D393B?style=for-the-badge&logo=github&logoColor=white" height="30" alt="GitHub Eduardo" /></a>
+    </td>
+    <td width="33.3%" align="center" valign="top">
+      <br />
+      <a href="https://github.com/GerlachSG">
+        <img src="https://github.com/GerlachSG.png" width="115" alt="Igor Costa Gerlach" />
+      </a>
+      <br /><br />
+      <strong>Igor Costa Gerlach</strong>
+      <br /><br />
+      <a href="https://github.com/GerlachSG"><img src="https://img.shields.io/badge/%E2%80%80GITHUB%E2%80%80-2D393B?style=for-the-badge&logo=github&logoColor=white" height="30" alt="GitHub Igor" /></a>
+    </td>
+    <td width="33.3%" align="center" valign="top">
+      <br />
+      <a href="https://github.com/julioCesarMorais78">
+        <img src="https://github.com/julioCesarMorais78.png" width="115" alt="Julio César Santos de Morais" />
+      </a>
+      <br /><br />
+      <strong>Julio César Santos de Morais</strong>
+      <br /><br />
+      <a href="https://github.com/julioCesarMorais78"><img src="https://img.shields.io/badge/%E2%80%80GITHUB%E2%80%80-2D393B?style=for-the-badge&logo=github&logoColor=white" height="30" alt="GitHub Julio" /></a>
+    </td>
+  </tr>
+</table>
+
+<p align="center">
+  <sub>Curso Superior de Tecnologia em Análise e Desenvolvimento de Sistemas &bull; <strong>SENAI Taubaté</strong> (2026)<br />Orientação: Prof. Wesley Fioreze &bull; Prof. Orlando Rosa</sub>
+</p>
+
+<img src="https://capsule-render.vercel.app/api?type=waving&color=0:46585B,50:2D393B,100:161D1E&height=110&section=footer" width="100%" alt="Footer GesPão" />
