@@ -10,6 +10,21 @@
   </p>
 </div>
 
+<br />
+
+<h2>Showcase do Ecossistema</h2>
+
+<video controls width="100%" preload="metadata">
+  <source src="https://raw.githubusercontent.com/GerlachSG/GestaoEstoquePanificadora-IHM-IOT/main/src/video/video_2026-12-09_10-49-56.mp4" type="video/mp4" />
+  Seu navegador não suporta vídeo HTML5.
+</video>
+
+<blockquote>
+  Ecossistema industrial desenvolvido para a <strong>Panificadora Três Irmãos</strong>, integrando <strong>IHM Mobile</strong>, <strong>Painel Industrial Kiosk</strong>, <strong>Monitoramento IIoT de Câmara Fria</strong>, <strong>Backend Serverless Azure</strong> e <strong>Agentes de IA no n8n</strong> para rastreabilidade de lotes, redução de perdas e conformidade sanitária.
+</blockquote>
+
+<br />
+
 <h2>Pilares da Solução</h2>
 
 <table width="100%">
